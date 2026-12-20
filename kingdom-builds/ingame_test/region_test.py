@@ -116,6 +116,8 @@ def diag(when):
     for kind in ('villager', 'zombie', 'iron_golem'):
         out = [l for l in run(f'execute as @e[type=minecraft:{kind},{box}] run data get entity @s Pos') if 'entity data' in l]
         print(f'  {when}: {len(out)} {kind}', '; '.join(re.sub(r'.*entity data: ', '', l) for l in out[:9]))
+    out = [l for l in run(f'execute as @e[type=minecraft:iron_golem,x={ix},y={lv + 40},z={iz},distance=..80] run data get entity @s Pos') if 'entity data' in l]
+    print(f'  {when}: {len(out)} golems within 80', '; '.join(re.sub(r'.*entity data: ', '', l) for l in out[:12]))
     out = run(f'data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x={ix - 1},y={lv + 12},z={iz}] Brain.memories')
     print(f'  {when} villager memories:', ' | '.join(l[-400:] for l in out[-2:]))
     out = run(f'data get block {ix - 2} {lv + 2} {iz - 2}')
@@ -127,9 +129,9 @@ run(f'kill @e[type=minecraft:villager,x={ix},y={lv + 30},z={iz + 13},distance=..
 diag('after setup')
 left = 24000
 while left > 0:
-    send('tick sprint 6000')
+    send('tick sprint 3000')
     wait_for(r'[Ss]print (completed|finished)', 1800)
-    left -= 6000
+    left -= 3000
     diag(f'{24000 - left} ticks')
 for k in range(3):
     b = lv + 28 * k
