@@ -1856,21 +1856,33 @@ def iron_farm(w, site, ix, iz):
             continue
         for dz in (-2, 2):
             zz = iz + dz
-            for y in range(lv + 11, lv + 14):
+            # walls two blocks high (stone, then glowstone, which golems can't spawn on): a villager lying in bed
+            # can't see the zombie, so it sleeps; standing on the bed it looks over the wall through open air and
+            # panics. A glass lid one block above head height stops golems spawning in the pod.
+            for y in range(lv + 11, lv + 15):
                 for x in range(ix + dx - 1, ix + dx + 2):
                     for z in range(zz - 1, zz + 3):
                         edge = x in (ix + dx - 1, ix + dx + 1) or z in (zz - 1, zz + 2)
-                        # lower two layers solid: a villager lying in bed can't see the zombie (so it can sleep),
-                        # standing up it sees it through the glass above and panics
-                        w.set(x, y, z, (WALL if y <= lv + 12 else 'glass') if edge else AIR)
+                        if y == lv + 11:
+                            b = WALL if edge else AIR
+                        elif y == lv + 12:
+                            b = 'glowstone' if edge else AIR
+                        elif y == lv + 13:
+                            b = AIR
+                        else:
+                            b = AIR if edge else 'glass'
+                        w.set(x, y, z, b)
             w.set(ix + dx, lv + 11, zz, 'red_bed[facing=south,part=foot]')
             w.set(ix + dx, lv + 11, zz + 1, 'red_bed[facing=south,part=head]')
-    w.set(ix, lv + 11, iz, WALL)                            # the zombie stands a block higher than the villagers
-    for y in range(lv + 12, lv + 16):                       # its glass cell
-        for x in range(ix - 1, ix + 2):
-            for z in range(iz - 1, iz + 2):
-                w.set(x, y, z, 'glass' if (x != ix or z != iz) else AIR)
-    w.set(ix, lv + 16, iz, 'glass')
+    # the zombie: a 1x1 pit a block higher than the villagers, rimmed and roofed with glowstone. The roof stops it
+    # jumping onto the rim; the open gap between rim and roof is its eye level, so villagers see it through air.
+    for x in range(ix - 1, ix + 2):
+        for z in range(iz - 1, iz + 2):
+            mid = x == ix and z == iz
+            w.set(x, lv + 11, z, WALL)
+            w.set(x, lv + 12, z, AIR if mid else 'glowstone')
+            w.set(x, lv + 13, z, AIR)
+            w.set(x, lv + 14, z, 'glowstone' if mid else AIR)
     for x in range(ix - S + 1, ix + S):                     # roof: slabs (golems can't spawn on them) and a parapet
         for z in range(iz - S + 1, iz + S):
             w.set(x, top, z, 'smooth_sandstone_slab')

@@ -204,7 +204,40 @@
   ],
   "ticks": 1200,
   "probe": [
-   "zombie"
+   "zombie",
+   "drowned"
+  ],
+  "diag": [
+   "execute if block 1100 181 -170 minecraft:water",
+   "execute if block 1100 182 -170 minecraft:water",
+   "execute if block 1100 183 -170 minecraft:water",
+   "execute if block 1100 184 -170 minecraft:water",
+   "execute if block 1100 185 -170 minecraft:water",
+   "execute if block 1100 186 -170 minecraft:water",
+   "execute if block 1100 187 -170 minecraft:water",
+   "execute if block 1100 188 -170 minecraft:water",
+   "execute if block 1100 189 -170 minecraft:water",
+   "execute if block 1100 190 -170 minecraft:water",
+   "execute if block 1100 191 -170 minecraft:water",
+   "execute if block 1100 192 -170 minecraft:water",
+   "execute if block 1100 193 -170 minecraft:water",
+   "execute if block 1100 194 -170 minecraft:water",
+   "execute if block 1100 195 -170 minecraft:water",
+   "execute if block 1100 196 -170 minecraft:water",
+   "execute if block 1100 197 -170 minecraft:water",
+   "execute if block 1100 198 -170 minecraft:water",
+   "execute if block 1100 199 -170 minecraft:water",
+   "execute if block 1100 200 -170 minecraft:water",
+   "data get block 1100 198 -170",
+   "execute if block 1100 198 -170 minecraft:oak_sign[waterlogged=true]",
+   "execute if block 1094 199 -170 minecraft:water",
+   "execute if block 1095 199 -170 minecraft:water",
+   "execute if block 1096 199 -170 minecraft:water",
+   "execute if block 1097 199 -170 minecraft:water",
+   "execute if block 1098 199 -170 minecraft:water",
+   "execute if block 1099 199 -170 minecraft:water",
+   "execute if block 1100 199 -170 minecraft:water",
+   "execute if block 1101 199 -170 minecraft:water"
   ],
   "checks": [
    {

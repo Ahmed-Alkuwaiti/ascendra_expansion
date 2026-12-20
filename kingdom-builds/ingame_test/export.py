@@ -118,7 +118,10 @@ def main(S):
     tests.append({
         'name': 'xp_farm', 'box': [cx - 6, WL - 2, cz - 7, hx + 14, T2 + 14, cz + 7],
         'summon': [['zombie', p] for p in zombies],
-        'ticks': 1200, 'probe': ['zombie'],
+        'ticks': 1200, 'probe': ['zombie', 'drowned'],
+        'diag': [f'execute if block {hx} {y} {cz} minecraft:water' for y in range(WL + 1, T2 + 3)] +
+                [f'data get block {hx} {T2} {cz}', f'execute if block {hx} {T2} {cz} minecraft:oak_sign[waterlogged=true]'] +
+                [f'execute if block {cx + u} {T2 + 1} {cz} minecraft:water' for u in range(-3, 5)],
         'checks': [
             {'what': 'spawner is set to zombies', 'data_get': [cx, T2 + 2, cz + 1, 'SpawnData']},
             {'what': 'zombies washed into the killing booth', 'count': 'zombie', 'area': [hx, WL + 2, cz, 0, 2, 0], 'min': 3},
