@@ -16,17 +16,17 @@
    [
     "villager",
     [
-     1128,
+     1127,
      219,
-     -264
+     -256
     ]
    ],
    [
     "villager",
     [
-     1131,
+     1130,
      219,
-     -264
+     -256
     ]
    ],
    [
@@ -34,7 +34,7 @@
     [
      1134,
      219,
-     -264
+     -256
     ]
    ],
    [
@@ -42,7 +42,7 @@
     [
      1131,
      219,
-     -256
+     -264
     ]
    ]
   ],
@@ -55,13 +55,13 @@
   "step": 3000,
   "diag": [
    "time query gametime",
-   "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s Brain.memories.\"minecraft:golem_detected_recently\"",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-264] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-264] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1131,y=219,z=-264] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1131,y=219,z=-264] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-264] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-264] Brain.memories",
+   "execute as @e[type=minecraft:villager,x=1120,y=217,z=-275,dx=22,dy=6,dz=22] run data get entity @s Brain.memories.\"minecraft:golem_detected_recently\"",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1127,y=219,z=-256] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1127,y=219,z=-256] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=219,z=-256] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=219,z=-256] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-256] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-256] Brain.memories",
    "data get block 1130 209 -265 Items",
    "data get block 1130 209 -264 Items",
    "data get block 1131 209 -265 Items",
@@ -120,12 +120,12 @@
     "what": "villagers still alive",
     "count": "villager",
     "area": [
-     1122,
+     1120,
      217,
-     -273,
-     18,
+     -275,
+     22,
      6,
-     18
+     22
     ],
     "min": 3
    },
@@ -133,12 +133,12 @@
     "what": "zombie still in its cell",
     "count": "zombie",
     "area": [
-     1130,
+     1129,
      217,
-     -257,
-     2,
+     -266,
+     3,
      5,
-     2
+     3
     ],
     "min": 1
    },

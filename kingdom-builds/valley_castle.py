@@ -1835,7 +1835,7 @@ def iron_farm(w, site, ix, iz):
     (lv+7), the water washes them into the 2x2 hole in the middle, they die in the lava held up by signs, and their
     iron falls into 4 hoppers that empty into 4 barrels in the collection room."""
     lv = district_base(w, site, ix, iz)
-    S = 9                                                   # shell half-width
+    S = 11                                                  # shell half-width
     top = lv + 17
     # the shell: thick mesa walls with cream pilasters and lit windows, a door on the south side
     for x in range(ix - S, ix + S + 1):
@@ -1858,8 +1858,8 @@ def iron_farm(w, site, ix, iz):
     # pour into barrels (lv+2) in the collection room below. The golem lands on the hoppers with its body in the
     # lava; its iron drops at its feet, under the lava, into the hoppers.
     pit = [(ix - 1, iz - 1), (ix, iz - 1), (ix - 1, iz), (ix, iz)]
-    for x in range(ix - 8, ix + 9):                         # the platform, solid from lv+3 to lv+6
-        for z in range(iz - 8, iz + 9):
+    for x in range(ix - S + 1, ix + S):                     # the platform, solid from lv+3 to lv+6
+        for z in range(iz - S + 1, iz + S):
             if (x, z) in pit:
                 continue
             for y in (lv + 3, lv + 4, lv + 5, lv + 6):
@@ -1898,8 +1898,8 @@ def iron_farm(w, site, ix, iz):
                 w.flow_ok.add((x, lv + 7, z))
     # containment: glass from the platform up to the pod floor all round the room (nothing left a golem could
     # spawn in); glass ceiling = the pod floor (golems need 3 blocks)
-    for x in range(ix - 8, ix + 9):
-        for z in range(iz - 8, iz + 9):
+    for x in range(ix - S + 1, ix + S):
+        for z in range(iz - S + 1, iz + S):
             if not inside(x, z):
                 for y in range(lv + 7, lv + 10):
                     w.set(x, y, z, 'glass')
@@ -1911,14 +1911,15 @@ def iron_farm(w, site, ix, iz):
     # straight away from the zombie: the front cell is 7 blocks from it (panic), the bed at the back is 9 away
     # (calm, and asleep at night). A villager that wanders to the front panics, flees to its bed, calms down; over
     # and over all day. Three pods side by side keep all three villagers within 10 blocks of each other. The beds
-    # sit right over the kill hole: golems walk towards villagers, so that pull helps the water instead of fighting it.
-    zx, zz = ix, iz + 8                                     # the zombie's cell
-    for dx in (-3, 0, 3):
-        px = ix + dx
+    # zombie sits right over the kill hole: a golem walks towards the zombie it wants to fight, so that pull leads it
+    # into the hole along with the water.
+    # pod cells: front at +6 (6.5-7.4 blocks from the zombie's middle), bed at +8/+9 (8.5-10 away); the zombie
+    # wanders 0.7 either way in its 2x2, which still leaves the front in reach and the bed out of it
+    for px in (ix - 4, ix - 1, ix + 3):
         for y in range(lv + 11, lv + 15):
             for x in range(px - 1, px + 2):
-                for z in range(iz - 2, iz + 3):
-                    edge = x != px or z in (iz - 2, iz + 2)
+                for z in range(iz + 5, iz + 11):
+                    edge = x != px or z in (iz + 5, iz + 10)
                     if y == lv + 11:
                         b = WALL
                     elif y == lv + 12:
@@ -1928,13 +1929,13 @@ def iron_farm(w, site, ix, iz):
                     else:
                         b = AIR if edge else 'glass'       # lid: stops golems spawning in the pod
                     w.set(x, y, z, b)
-        w.set(px, lv + 11, iz, 'red_bed[facing=north,part=foot]')
-        w.set(px, lv + 11, iz - 1, 'red_bed[facing=north,part=head]')
-    # the zombie: a 1x1 pit rimmed and roofed with glowstone; the open gap between rim and roof is its eye level, so
-    # villagers at the front of their pods see it through air
-    for x in range(zx - 1, zx + 2):
-        for z in range(zz - 1, zz + 1):                     # its back is the tower wall
-            mid = x == zx and z == zz
+        w.set(px, lv + 11, iz + 8, 'red_bed[facing=south,part=foot]')
+        w.set(px, lv + 11, iz + 9, 'red_bed[facing=south,part=head]')
+    # the zombie: a 2x2 pit right over the kill hole, rimmed and roofed with glowstone; the open gap between rim and
+    # roof is its eye level, so villagers at the front of their pods see it through air
+    for x in range(ix - 2, ix + 2):
+        for z in range(iz - 2, iz + 2):
+            mid = x in (ix - 1, ix) and z in (iz - 1, iz)
             w.set(x, lv + 11, z, WALL)
             w.set(x, lv + 12, z, AIR if mid else 'glowstone')
             w.set(x, lv + 13, z, AIR)
