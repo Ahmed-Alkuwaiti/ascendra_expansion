@@ -1871,16 +1871,22 @@ def iron_farm(w, site, ix, iz):
         w.set(x, lv + 4, z, 'oak_sign[rotation=0]')
         w.set(x, lv + 5, z, 'lava')
         w.set(x, lv + 6, z, f'oak_wall_sign[facing={face}]')
-    # water from the edge of the platform washes every golem to the middle, over the pit
-    for x in range(ix - 7, ix + 8):
-        for z in range(iz - 7, iz + 8):
-            if max(abs(x - ix), abs(z - iz)) == 7:
+    # The golem room is an even 14x14 (x and z from -7 to +6) so that it is centred on the corner the four pit
+    # cells share, not on a block: the water then meets exactly over the middle of the 2x2 hole, which is the only
+    # place a 1.4-wide golem fits through. (Centred on a block, the water parks golems half a block off the hole.)
+    def inside(x, z):
+        return ix - 7 <= x <= ix + 6 and iz - 7 <= z <= iz + 6
+    # water along the room's edge washes every golem to the middle, over the pit
+    for x in range(ix - 7, ix + 7):
+        for z in range(iz - 7, iz + 7):
+            if x in (ix - 7, ix + 6) or z in (iz - 7, iz + 6):
                 w.set(x, lv + 7, z, 'water')
                 w.flow_ok.add((x, lv + 7, z))
-    # containment: glass from the platform to the pod floor; glass ceiling = the pod floor (golems need 3 blocks)
+    # containment: glass from the platform up to the pod floor all round the room (nothing left a golem could
+    # spawn in); glass ceiling = the pod floor (golems need 3 blocks)
     for x in range(ix - 8, ix + 9):
         for z in range(iz - 8, iz + 9):
-            if max(abs(x - ix), abs(z - iz)) == 8:
+            if not inside(x, z):
                 for y in range(lv + 7, lv + 10):
                     w.set(x, y, z, 'glass')
             w.set(x, lv + 10, z, 'glass')
