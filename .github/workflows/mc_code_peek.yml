@@ -1,4 +1,4 @@
-name: Read Minecraft 26.1.2 golem-summoning code
+name: Read Minecraft 26.1.2 villager code
 
 on:
   push:
@@ -23,30 +23,12 @@ jobs:
           curl -s -L -o cfr.jar https://repo1.maven.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar
           mkdir x && cd x && unzip -q ../server.jar && ls META-INF/versions/*/
           inner=$(ls META-INF/versions/*/*.jar | head -1); mkdir ../mc && cd ../mc && unzip -q "../x/$inner"
-      - name: Decompile the classes that decide golem summoning
+      - name: Decompile the villager schedule, panic and sleep code (full text)
         run: |
           cd mc
-          for pat in 'Villager.class' 'SpawnUtil*.class' 'VillagerPanicTrigger.class' 'IronGolem.class' 'VillagerHostilesSensor.class' 'GolemSensor.class' 'NearestVisibleLivingEntities.class' 'Sensor.class'; do
+          for pat in 'VillagerGoalPackages.class' 'SleepInBed.class' 'VillagerCalmDown.class' 'Brain.class' 'Villager.class' 'VillagerSensor*.class' 'VillagerHostilesSensor.class'; do
             for f in $(find . -name "$pat" | grep -v '\$\$' | head -3); do
               echo "=================== $f"
-              java -jar ../cfr.jar "$f" --silent true 2>/dev/null > out.java
-              grep -n -i -E "golem|panic|slept|sleep|spawnGolem|hostile|LineOfSight|canSpawnOn|isAir|liquid|GLASS|GLOWSTONE|isSolid|trySpawnMob|moveToPossible|checkSpawnObstruction|isValidEmptySpawnBlock|ACCEPTABLE|isClose|TARGET" out.java | head -80
+              java -jar ../cfr.jar "$f" --silent true 2>/dev/null | grep -v '^import'
             done
           done
-      - name: Full text of the key methods
-        run: |
-          cd mc
-          for f in $(find . -name 'Villager.class' -o -name 'SpawnUtil.class' -o -name 'VillagerPanicTrigger.class' | grep -v '\$\$'); do
-            java -jar ../cfr.jar "$f" --silent true 2>/dev/null > out.java
-            echo "=================== $f"
-            python3 - <<'PY'
-          import re
-          s = open('out.java').read()
-          for name in ('spawnGolemIfNeeded', 'wantsToSpawnGolem', 'golemSpawnConditionsMet', 'trySpawnMob', 'moveToPossibleSpawnPosition', 'LEGACY_IRON_GOLEM', 'tick(', 'checkExtraStartConditions', 'canStillUse'):
-              for m in re.finditer(re.escape(name), s):
-                  print('-----', name)
-                  print(s[max(0, m.start() - 200): m.start() + 1400])
-                  break
-          PY
-          done
-          f=$(find . -name 'SpawnUtil$Strategy.class' | head -1); [ -n "$f" ] && java -jar ../cfr.jar "$f" --silent true 2>/dev/null | head -80
