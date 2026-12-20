@@ -136,9 +136,26 @@ def diag(when):
 
 print('  summon output:', ' | '.join(run(f'summon minecraft:villager {ix + 0.5} {lv + 30} {iz + 13.5}')[-1:]))
 run(f'kill @e[type=minecraft:villager,x={ix},y={lv + 30},z={iz + 13},distance=..2]')
+# collection test on its own: an item dropped over a hopper, and a golem dropped into module 1's pit
 run(f'summon minecraft:item {ix - 0.5} {lv + 4.5} {iz - 0.5} {{Item:{{id:"minecraft:iron_nugget",count:7}}}}')
-run('tick sprint 100', 120)
-time.sleep(2)
+run(f'summon minecraft:iron_golem {ix + 0.5} {lv + 7} {iz + 0.5}')
+for step in range(6):
+    run('tick sprint 100', 120)
+    time.sleep(1)
+    g = [l for l in run(f'execute as @e[type=minecraft:iron_golem,x={ix},y={lv + 5},z={iz},distance=..6] run data get entity @s') if 'entity data' in l]
+    print(f'  pit test {step}: golem', ' | '.join(re.sub(r'.*entity data: ', '', l)[:500] for l in g[:1]))
+    it = [l for l in run(f'execute as @e[type=minecraft:item,x={ix},y={lv + 5},z={iz},distance=..8] run data get entity @s') if 'entity data' in l]
+    print(f'  pit test {step}: {len(it)} items', ' | '.join(re.sub(r'.*entity data: ', '', l)[:260] for l in it[:4]))
+    for a2 in range(-2, 2):
+        for c2 in range(-2, 2):
+            for yy in (2, 3):
+                out = run(f'data get block {ix + a2} {lv + yy} {iz + c2} Items')
+                if out and '[]' not in out[-1] and 'Items' not in out[-1][-8:]:
+                    print(f'  pit test {step}: {"barrel" if yy == 2 else "hopper"} {a2},{c2}:', out[-1][-200:])
+for yy in range(1, 9):
+    out = run(f'execute if block {ix} {lv + yy} {iz} minecraft:air')
+    print(f'  pit column b+{yy} air?', out[-1][-12:] if out else '')
+print('  gamerules:', [run(f'gamerule {g}')[-1][-60:] for g in ('doMobLoot', 'mob_drops', 'doTileDrops')])
 diag('after setup')
 left = 24000
 while left > 0:
