@@ -1,5 +1,75 @@
 [
  {
+  "name": "golem_lab",
+  "box": [
+   1488,
+   100,
+   -312,
+   1512,
+   114,
+   -288
+  ],
+  "lab": true,
+  "pre": [
+   "time set 12500"
+  ],
+  "summon": [
+   [
+    "villager",
+    [
+     1497,
+     102,
+     -302
+    ]
+   ],
+   [
+    "villager",
+    [
+     1497,
+     102,
+     -298
+    ]
+   ],
+   [
+    "villager",
+    [
+     1503,
+     102,
+     -302
+    ]
+   ],
+   [
+    "zombie",
+    [
+     1500,
+     102,
+     -300
+    ]
+   ]
+  ],
+  "ticks": 24000,
+  "probe": [
+   "villager",
+   "zombie",
+   "iron_golem"
+  ],
+  "checks": [
+   {
+    "what": "golems spawn from the villager pods on a plain floor",
+    "count": "iron_golem",
+    "area": [
+     1470,
+     60,
+     -330,
+     60,
+     60,
+     60
+    ],
+    "min": 1
+   }
+  ]
+ },
+ {
   "name": "iron_farm",
   "box": [
    1117,

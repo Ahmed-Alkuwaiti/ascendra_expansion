@@ -469,7 +469,7 @@ def terraces(w, site, x0, z0, x1, z1, cell=10, skip=(), city=False):
                     w.set(x, lv + 1, z, TRIM if abs(x - mx) == 2 or abs(z - mz) == 2 else 'water')
             w.set(mx, lv + 2, mz, TRIM2)
             w.set(mx, lv + 3, mz, GOLD)
-            w.set(mx, lv + 4, mz, 'water')
+            w.set(mx, lv + 4, mz, 'lantern')
         else:
             for y in range(lv + 1, lv + 4):
                 w.set(mx, y, mz, TRIM2)
@@ -735,21 +735,38 @@ def centrepiece(w, site):
                     w.set(x, y, z, BAND)
             w.set(x, top + 1, z, TRIM2 if k % 4 == 0 else 'sandstone_wall')
     # waterfalls: eight, pouring from each tier edge, either side of the diagonals
+    fall_chan, fall_exit = set(), set()
     for base_ang in (45, 135, 225, 315):
-        for off in (-12, 12):
+        for off in (-20, 20):                    # clear of the chapels' booth stairways on the diagonals
             ang = math.radians(base_ang + off)
             for r, top in tiers[:2]:
                 lower = WL if r == tiers[0][0] else tiers[0][1]
+                # a source channel on the tier top runs out over the edge; the falling water (written as falling,
+                # not as sources, so it doesn't spread) lands in a sunken pool of sources, where it stops
                 for s in (-1, 0, 1):
                     x = CX + int(round((r + 1) * math.cos(ang) - s * math.sin(ang)))
                     z = CZ + int(round((r + 1) * math.sin(ang) + s * math.cos(ang)))
                     for y in range(lower + 1, top + 1):
-                        w.set(x, y, z, 'water')
-                    for dr in range(1, 5):                              # the channel feeding it
+                        w.set(x, y, z, 'water[level=8]')
+                    for dr in (1, 2):
+                        px_ = CX + int(round((r + dr) * math.cos(ang) - s * math.sin(ang)))
+                        pz_ = CZ + int(round((r + dr) * math.sin(ang) + s * math.cos(ang)))
+                        w.set(px_, lower, pz_, 'water')
+                    for dr in range(0, 5):                              # the channel feeding it
                         xx = CX + int(round((r - dr) * math.cos(ang) - s * math.sin(ang)))
                         zz = CZ + int(round((r - dr) * math.sin(ang) + s * math.cos(ang)))
                         w.set(xx, top, zz, 'water')
                         w.set(xx, top + 1, zz, AIR)
+                        fall_chan.add((xx, top, zz))
+                    fall_exit.add((x, top, z))
+    # seal each channel: only its waterfall end is open; every other side and the floor are solid
+    for (x, y, z) in fall_chan:
+        if w.get(x, y - 1, z) is None or 'water' in w.get(x, y - 1, z):
+            w.set(x, y - 1, z, TRIM)
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c = (x + dx, y, z + dz)
+            if c not in fall_chan and c not in fall_exit:
+                w.set(*c, TRIM)
     # four bridges and grand stairs on the axes
     for (dx, dz) in ((0, -1), (0, 1), (-1, 0), (1, 0)):
         ax, az = abs(dz), abs(dx)
@@ -881,7 +898,7 @@ def centrepiece(w, site):
     w.set(CX, top + 5, CZ, 'end_rod')
     w.set(CX, top + 6, CZ, 'end_rod')
     return {'dome': (CX, top + 6, CZ), 'minaret': (CX + 40, max(mtops), CZ - 40), 'lake': (CX - 66, WL, CZ - 8),
-            'falls': (CX - int(65 * math.cos(math.radians(33))), tiers[0][1], CZ - int(65 * math.sin(math.radians(33))))}
+            'falls': (CX - int(65 * math.cos(math.radians(25))), tiers[0][1], CZ - int(65 * math.sin(math.radians(25))))}
 
 
 def avenues(w, site, gates):
@@ -1144,7 +1161,7 @@ def centre_extras(w, site):
                 w.set(x + dx, y + 6, z + dz, TRIM if abs(dx) == 3 or abs(dz) == 3 else BAND)
         drum(w, x, z, y + 7, y + 8, 2)
         dome(w, x, y + 9, z, 2, lantern=False)
-        w.set(x, y + 1, z, 'water')
+        w.set(x, y, z, 'water')                          # a sunken basin, so the water stays put
         w.set(x, y + 4, z, 'lantern')
     for r, top in tiers:                                 # hanging gardens over the tier edges
         n = int(2 * math.pi * (r + 1))
@@ -1367,6 +1384,7 @@ def chapel_farms(w, site):
             w.set(cx, T2 + 2, cz + 1, 'spawner')             # zombie spawner in the side wall (SpawnData written with the region file)
             w.set(cx - 3 * sx, T2 + 1, cz, 'water')
             w.reserved.discard((cx - 3 * sx, T2 + 1, cz))
+            w.flow_ok.add((cx - 3 * sx, T2 + 1, cz))
             # a wall sign (fixed to the block beyond the drop) holds the water back; a standing sign would need a
             # block under it, which the drop doesn't have
             w.set(hx, T2, cz, f"oak_wall_sign[facing={'west' if sx > 0 else 'east'}]")
@@ -1717,17 +1735,34 @@ def aqueduct(w, site, a, b):
                 w.set(x, deck, z, TRIM)
                 w.set(x, deck + 1, z, TRIM if abs(s) == 2 else AIR)
             site.clear(x, z, g + 1)
-    # cap the channel so the water stays in it, with a gold finial on the end pier
-    deck = int(round(ya + (yb - ya) * stop / n))
-    ex, ez = xa + ux * (stop + 1), za + uz * (stop + 1)
-    for s in range(-3, 4):
-        x, z = int(round(ex + px * s)), int(round(ez + pz * s))
-        for y in range(site.g(x, z) - 1, deck + 2):
-            w.set(x, y, z, TRIM2 if abs(s) == 3 else WALL)
-        site.clear(x, z, site.g(x, z) + 1)
-    x, z = int(round(ex)), int(round(ez))
-    w.set(x, deck + 2, z, GOLD)
-    w.set(x, deck + 3, z, 'lantern')
+    # seal the channel: a diagonal channel leaves gaps between its rounded cells, and the deck steps up the slope,
+    # so close every side of every water cell that isn't more channel water, and make sure each has a floor
+    chan = set()
+    for i in range(stop + 1):
+        cx, cz = xa + ux * i, za + uz * i
+        deck = int(round(ya + (yb - ya) * i / n))
+        for s in (-1, 0, 1):
+            chan.add((int(round(cx + px * s)), deck, int(round(cz + pz * s))))
+    for (x, y, z) in chan:
+        w.set(x, y, z, 'water')
+        if w.get(x, y - 1, z) in (None, 'minecraft:water'):
+            w.set(x, y - 1, z, TRIM)
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c = (x + dx, y, z + dz)
+            if c not in chan and (w.get(*c) is None or 'water' in w.get(*c)):
+                w.set(*c, TRIM)
+    # cap both ends of the channel so the water stays in it, with a gold finial on each end pier
+    for i_end, i_cap in ((stop, stop + 1), (0, -1)):
+        deck = int(round(ya + (yb - ya) * i_end / n))
+        ex, ez = xa + ux * i_cap, za + uz * i_cap
+        for s in range(-3, 4):
+            x, z = int(round(ex + px * s)), int(round(ez + pz * s))
+            for y in range(site.g(x, z) - 1, deck + 2):
+                w.set(x, y, z, TRIM2 if abs(s) == 3 else WALL)
+            site.clear(x, z, site.g(x, z) + 1)
+        x, z = int(round(ex)), int(round(ez))
+        w.set(x, deck + 2, z, GOLD)
+        w.set(x, deck + 3, z, 'lantern')
 
 
 def outer_wall(w, site, gates):
@@ -1841,6 +1876,7 @@ def iron_farm(w, site, ix, iz):
         for z in range(iz - 7, iz + 8):
             if max(abs(x - ix), abs(z - iz)) == 7:
                 w.set(x, lv + 7, z, 'water')
+                w.flow_ok.add((x, lv + 7, z))
     # containment: glass from the platform to the pod floor; glass ceiling = the pod floor (golems need 3 blocks)
     for x in range(ix - 8, ix + 9):
         for z in range(iz - 8, iz + 9):
@@ -2226,6 +2262,41 @@ def light_pass(allv, w, site):
     return placed
 
 
+def seal_water(allv, w, site):
+    """Last pass: every still-water source with an open side (air, or something water washes away) gets that side
+    closed with trim, so no pool, channel or well spills once the game starts running its water. Farm streams
+    that are meant to flow are left alone. A source beside a cell that must stay open becomes trim instead."""
+    from checks import kind
+    HOLD = ('sign', 'door', 'gate', 'trapdoor', 'light', 'ladder', 'water')
+
+    def is_open(c):
+        n = allv.get(c)
+        if n is None:
+            return c[1] > site.g(c[0], c[2])
+        base = n.split(':')[1].split('[')[0]
+        return kind(n)[0] and not any(h in base for h in HOLD)
+
+    sealed = dried = 0
+    for c in [c for c, v in allv.items() if v == 'minecraft:water' and c not in w.flow_ok]:
+        x, y, z = c
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nb = (x + dx, y, z + dz)
+            if not is_open(nb):
+                continue
+            if nb in w.reserved:
+                allv[c] = w.b[c] = 'minecraft:' + TRIM
+                dried += 1
+                break
+            allv[nb] = w.b[nb] = 'minecraft:' + TRIM
+            w.carved.discard(nb)
+            sealed += 1
+        below = (x, y - 1, z)
+        if allv.get(c) == 'minecraft:water' and is_open(below):
+            allv[below] = w.b[below] = 'minecraft:' + TRIM
+            sealed += 1
+    print('  water sealed', sealed, 'dried', dried)
+
+
 def compose(H, N, hx0, hz0, floor_cut=140, light=True):
     site = Site(H, hx0, hz0)
     w = World()
@@ -2234,12 +2305,25 @@ def compose(H, N, hx0, hz0, floor_cut=140, light=True):
     print('shaped blocks added', shape_pass(w, site))
     weather(w, site)
     restyle(w)
+    # keep every waterfall's falling column clear to the pool at its foot (decoration may have landed in it)
+    for (x, y, z) in sorted([c for c, v in w.b.items() if v == 'minecraft:water[level=8]'], key=lambda c: -c[1]):
+        yy = y - 1
+        while yy > y - 40:
+            below = w.b.get((x, yy, z))
+            if below is not None and below.split('[')[0] == 'minecraft:water':
+                break
+            if below is None and yy <= site.g(x, z):
+                w.set(x, yy, z, 'water')                 # reached the ground: a pool
+                break
+            w.set(x, yy, z, 'water[level=8]')
+            yy -= 1
     for c in w.reserved:                      # doors, shafts, booths and stairwells stay open
         w.b.pop(c, None)
         w.carved.add(c)
     terrain = realterrain.voxels(H, N, hx0, hz0, step_floor=floor_cut)
     terrain = {k: v for k, v in terrain.items() if k[1] < site.cut.get((k[0], k[2]), 10 ** 6) and k not in w.carved}
     terrain.update(w.b)
+    seal_water(terrain, w, site)
     if light:
         light_pass(terrain, w, site)
     return terrain, w, site, tops

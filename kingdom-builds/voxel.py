@@ -46,6 +46,7 @@ class World:
         self.b = {}
         self.carved = set()
         self.reserved = set()                      # cells that must end up empty, whatever later passes add
+        self.flow_ok = set()                       # water sources meant to flow out (farm streams)
 
     def set(self, x, y, z, name):
         if y > 319:                                # above the build limit: never written

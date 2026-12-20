@@ -169,10 +169,65 @@ def main(S):
         'checks': [{'what': 'farmland stays wet (crops will not pop off)', 'block_all': corners, 'id': 'minecraft:farmland',
                     'props': 'moisture=7'}]})
 
+    # --- golem lab: the iron farm's villager pods and zombie pit on a plain open stone floor (no water, no
+    # glass under them), to tell a villager problem from a spawning-platform problem
+    LX, LY, LZ = 1500, 100, -300
+    lab = {}
+    for x in range(LX - 12, LX + 13):
+        for z in range(LZ - 12, LZ + 13):
+            lab[(x, LY, z)] = 'minecraft:stone'
+            lab[(x, LY + 14, z)] = 'minecraft:glowstone' if (x + z) % 4 == 0 else 'minecraft:stone'
+    lv = LY - 10
+    for dx in (-3, 3):
+        for dz in (-2, 2):
+            zz = LZ + dz
+            for y in range(lv + 11, lv + 15):
+                for x in range(LX + dx - 1, LX + dx + 2):
+                    for z in range(zz - 1, zz + 3):
+                        edge = x in (LX + dx - 1, LX + dx + 1) or z in (zz - 1, zz + 2)
+                        b_ = {lv + 11: 'minecraft:cut_sandstone' if edge else None,
+                              lv + 12: 'minecraft:glowstone' if edge else None,
+                              lv + 13: None, lv + 14: None if edge else 'minecraft:glass'}[y]
+                        if b_:
+                            lab[(x, y, z)] = b_
+            lab[(LX + dx, lv + 11, zz)] = 'minecraft:red_bed[facing=south,part=foot]'
+            lab[(LX + dx, lv + 11, zz + 1)] = 'minecraft:red_bed[facing=south,part=head]'
+    for x in range(LX - 1, LX + 2):
+        for z in range(LZ - 1, LZ + 2):
+            mid = x == LX and z == LZ
+            lab[(x, lv + 11, z)] = 'minecraft:cut_sandstone'
+            if not mid:
+                lab[(x, lv + 12, z)] = 'minecraft:glowstone'
+            else:
+                lab[(x, lv + 14, z)] = 'minecraft:glowstone'
+
+    class _W:
+        carved = set()
+
+    class _S:
+        cut = {}
+
+        @staticmethod
+        def g(x, z):
+            return -999
+    lab_box = (LX - 12, LY, LZ - 12, LX + 12, LY + 14, LZ + 12)
+    lpods = [(LX + dx, LY + 2, LZ + dz) for dx in (-3, 3) for dz in (-2, 2)]
+    tests.insert(0, {
+        'name': 'golem_lab', 'box': list(lab_box), 'lab': True,
+        'pre': ['time set 12500'],
+        'summon': [['villager', p] for p in lpods[:3]] + [['zombie', [LX, LY + 2, LZ]]],
+        'ticks': 24000, 'probe': ['villager', 'zombie', 'iron_golem'],
+        'checks': [{'what': 'golems spawn from the villager pods on a plain floor', 'count': 'iron_golem',
+                    'area': [LX - 30, LY - 40, LZ - 30, 60, 60, 60], 'min': 1}]})
+
     os.makedirs(HERE + '/pack/data/sunhaven/structure', exist_ok=True)
     with open(HERE + '/pack/pack.mcmeta', 'w') as f:
         json.dump({'pack': {'description': 'Sunhaven in-game tests', 'pack_format': 101, 'min_format': 101, 'max_format': 101}}, f, indent=2)
     for t in tests:
+        if t.get('lab'):
+            n, p = save_structure(f"{HERE}/pack/data/sunhaven/structure/{t['name']}.nbt", lab, _W, _S, _box(t['box']))
+            print(t['name'], 'blocks', n, 'palette', p)
+            continue
         n, p = save_structure(f"{HERE}/pack/data/sunhaven/structure/{t['name']}.nbt", allv, w, site, _box(t['box']))
         print(t['name'], 'blocks', n, 'palette', p)
     with open(HERE + '/plan.json', 'w') as f:
