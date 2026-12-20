@@ -20,6 +20,10 @@ EXTRA_COLORS = {
     'polished_tuff': (98, 104, 98), 'cut_red_sandstone': (189, 101, 31), 'waxed_oxidized_copper': (82, 162, 132),
     'oxidized_copper': (82, 162, 132), 'oak_leaves': (60, 120, 40), 'flowering_azalea_leaves': (100, 130, 60),
     'cyan_stained_glass': (76, 127, 153), 'blue_terracotta': (74, 60, 91), 'deepslate_tile_wall': (54, 54, 55), 'deepslate_brick_wall': (70, 70, 71), 'black_wool': (20, 21, 25), 'red_carpet': (160, 39, 34), 'hay_block': (166, 136, 38),
+    'sandstone': (216, 203, 155), 'sandstone_wall': (205, 192, 145), 'quartz_pillar': (238, 233, 226), 'birch_log': (216, 215, 210),
+    'azalea_leaves': (90, 125, 45), 'glass': (200, 225, 235), 'dirt_path': (148, 122, 65), 'yellow_stained_glass': (229, 229, 51),
+    'poppy': (200, 40, 30), 'dandelion': (240, 220, 40), 'cornflower': (70, 100, 220), 'rose_bush': (190, 40, 50),
+    'quartz_slab': (236, 230, 223), 'smooth_sandstone_slab': (223, 214, 170), 'white_wool': (234, 236, 236), 'yellow_wool': (248, 197, 39),
 }
 rs.COLORS.update(EXTRA_COLORS)
 
