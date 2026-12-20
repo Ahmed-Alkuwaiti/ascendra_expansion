@@ -18,7 +18,7 @@
     [
      1127,
      219,
-     -256
+     -264
     ]
    ],
    [
@@ -26,7 +26,7 @@
     [
      1130,
      219,
-     -256
+     -264
     ]
    ],
    [
@@ -34,7 +34,7 @@
     [
      1134,
      219,
-     -256
+     -264
     ]
    ],
    [
@@ -42,7 +42,7 @@
     [
      1131,
      219,
-     -264
+     -256
     ]
    ]
   ],
@@ -56,22 +56,47 @@
   "diag": [
    "time query gametime",
    "execute as @e[type=minecraft:villager,x=1120,y=217,z=-275,dx=22,dy=6,dz=22] run data get entity @s Brain.memories.\"minecraft:golem_detected_recently\"",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1127,y=219,z=-256] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1127,y=219,z=-256] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=219,z=-256] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=219,z=-256] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-256] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-256] Brain.memories",
-   "data get block 1130 209 -265 Items",
-   "data get block 1130 209 -264 Items",
-   "data get block 1131 209 -265 Items",
-   "data get block 1131 209 -264 Items"
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1127,y=219,z=-264] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1127,y=219,z=-264] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=219,z=-264] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=219,z=-264] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-264] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-264] Brain.memories",
+   "data get block 1129 209 -266 Items",
+   "data get block 1129 209 -263 Items",
+   "data get block 1132 209 -266 Items",
+   "data get block 1132 209 -263 Items"
   ],
   "checks": [
    {
     "what": "iron in the collection barrels",
     "data_blocks": [
      [
+      1129,
+      209,
+      -266
+     ],
+     [
+      1129,
+      209,
+      -265
+     ],
+     [
+      1129,
+      209,
+      -264
+     ],
+     [
+      1129,
+      209,
+      -263
+     ],
+     [
+      1130,
+      209,
+      -266
+     ],
+     [
       1130,
       209,
       -265
@@ -82,6 +107,16 @@
       -264
      ],
      [
+      1130,
+      209,
+      -263
+     ],
+     [
+      1131,
+      209,
+      -266
+     ],
+     [
       1131,
       209,
       -265
@@ -90,6 +125,31 @@
       1131,
       209,
       -264
+     ],
+     [
+      1131,
+      209,
+      -263
+     ],
+     [
+      1132,
+      209,
+      -266
+     ],
+     [
+      1132,
+      209,
+      -265
+     ],
+     [
+      1132,
+      209,
+      -264
+     ],
+     [
+      1132,
+      209,
+      -263
      ]
     ],
     "item": "minecraft:iron_ingot",
@@ -133,12 +193,12 @@
     "what": "zombie still in its cell",
     "count": "zombie",
     "area": [
-     1129,
+     1130,
      217,
-     -266,
-     3,
+     -257,
+     2,
      5,
-     3
+     2
     ],
     "min": 1
    },

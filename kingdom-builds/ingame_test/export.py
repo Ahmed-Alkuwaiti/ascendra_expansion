@@ -93,26 +93,26 @@ def main(S):
     ix, iz = next((dx, dz) for (dx, dz, k) in vc.DISTRICTS if k == 'iron')
     h = vc.DISTRICT_HALF
     lv = site.median(ix - h, iz - h, ix + h, iz + h)
-    pods = [(px, lv + 12, iz + 8) for px in (ix - 4, ix - 1, ix + 3)]
+    pods = [(px, lv + 12, iz) for px in (ix - 4, ix - 1, ix + 3)]
     vsel = f'@e[type=minecraft:villager,x={ix - 11},y={lv + 10},z={iz - 11},dx=22,dy=6,dz=22]'
     tests.append({
         'name': 'iron_farm', 'box': [ix - 14, lv - 3, iz - 14, ix + 14, lv + 30, iz + 14],
         'pre': ['time set 12500'],                       # dusk: the villagers go to bed first, then wake up and panic
-        'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz]]],
+        'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz + 8]]],
         'ticks': 48000, 'probe': ['villager', 'zombie', 'iron_golem'],
         'step': 3000,
         'diag': ['time query gametime',
                  f'execute as {vsel} run data get entity @s Brain.memories."minecraft:golem_detected_recently"'] +
                 [f'data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x={x},y={y},z={z}] {k}'
                  for (x, y, z) in pods[:3] for k in ('Pos', 'Brain.memories')] +
-                [f'data get block {ix + a} {lv + 2} {iz + b} Items' for a in (-1, 0) for b in (-1, 0)],
+                [f'data get block {ix + a} {lv + 2} {iz + b} Items' for a in (-2, 1) for b in (-2, 1)],
         'checks': [
-            {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 2, iz + b] for a in (-1, 0) for b in (-1, 0)],
+            {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 2, iz + b] for a in range(-2, 2) for b in range(-2, 2)],
              'item': 'minecraft:iron_ingot', 'min': 1},
             {'what': 'water current reaches the kill hole', 'block_all': [[ix - 1, lv + 7, iz - 1], [ix, lv + 7, iz], [ix + 3, lv + 7, iz]],
              'id': 'minecraft:water'},
             {'what': 'villagers still alive', 'count': 'villager', 'area': [ix - 11, lv + 10, iz - 11, 22, 6, 22], 'min': 3},
-            {'what': 'zombie still in its cell', 'count': 'zombie', 'area': [ix - 2, lv + 10, iz - 2, 3, 5, 3], 'min': 1},
+            {'what': 'zombie still in its cell', 'count': 'zombie', 'area': [ix - 1, lv + 10, iz + 7, 2, 5, 2], 'min': 1},
             {'what': 'no golems escaped the platform', 'count': 'iron_golem', 'area': [ix - 30, lv - 3, iz - 30, 60, 3 + 6, 60], 'max': 0},
         ]})
 

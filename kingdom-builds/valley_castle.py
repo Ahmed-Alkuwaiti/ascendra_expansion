@@ -1853,11 +1853,13 @@ def iron_farm(w, site, ix, iz):
         w.keep_open(ix, y, iz + S + 1)
         w.keep_open(ix, y, iz + S - 1)
     w.set(ix, lv + 4, iz + S + 1, 'lantern')
-    # the kill pit: a 2x2 hole in the platform (lv+6) under the water, capped with wall signs that hold the water
-    # back but let a golem drop through; lava at lv+5 held up by signs at lv+4 standing on hoppers (lv+3) that
-    # pour into barrels (lv+2) in the collection room below. The golem lands on the hoppers with its body in the
-    # lava; its iron drops at its feet, under the lava, into the hoppers.
-    pit = [(ix - 1, iz - 1), (ix, iz - 1), (ix - 1, iz), (ix, iz)]
+    # the kill pit: a 4x4 hole in the middle of the platform (lv+6) under the water. Its cells hold invisible light
+    # blocks, which water can't flow into but which have no hitbox, so a golem (and its iron) drops straight
+    # through; lava at lv+5 held up by signs at lv+4 standing on hoppers (lv+3) that pour into barrels (lv+2) in
+    # the collection room below. The golem lands on the hoppers with its body in the lava; its iron drops at its
+    # feet, under the lava, into the hoppers. 4x4 because a golem is 1.4 wide and only falls once all of it is
+    # over the hole: a 2x2 hole needs it within 0.3 of dead centre, which the water alone never manages.
+    pit = [(x, z) for x in range(ix - 2, ix + 2) for z in range(iz - 2, iz + 2)]
     for x in range(ix - S + 1, ix + S):                     # the platform, solid from lv+3 to lv+6
         for z in range(iz - S + 1, iz + S):
             if (x, z) in pit:
@@ -1865,12 +1867,11 @@ def iron_farm(w, site, ix, iz):
             for y in (lv + 3, lv + 4, lv + 5, lv + 6):
                 w.set(x, y, z, 'smooth_stone' if y == lv + 6 else WALL)
     for (x, z) in pit:
-        face = 'east' if x == ix - 1 else 'west'            # fixed to the platform block on the outer side
         w.set(x, lv + 2, z, 'barrel')
         w.set(x, lv + 3, z, 'hopper[facing=down]')
         w.set(x, lv + 4, z, 'oak_sign[rotation=0]')
         w.set(x, lv + 5, z, 'lava')
-        w.set(x, lv + 6, z, f'oak_wall_sign[facing={face}]')
+        w.set(x, lv + 6, z, 'light[level=15]')
     # The golem room is an even 10x10 (x and z from -5 to +4) so that it is centred on the corner the four pit
     # cells share, not on a block: the water then meets exactly over the middle of the 2x2 hole, which is the only
     # place a 1.4-wide golem fits through. (Centred on a block, the water parks golems half a block off the hole.)
@@ -1911,15 +1912,14 @@ def iron_farm(w, site, ix, iz):
     # straight away from the zombie: the front cell is 7 blocks from it (panic), the bed at the back is 9 away
     # (calm, and asleep at night). A villager that wanders to the front panics, flees to its bed, calms down; over
     # and over all day. Three pods side by side keep all three villagers within 10 blocks of each other. The beds
-    # zombie sits right over the kill hole: a golem walks towards the zombie it wants to fight, so that pull leads it
-    # into the hole along with the water.
-    # pod cells: front at +6 (6.5-7.4 blocks from the zombie's middle), bed at +8/+9 (8.5-10 away); the zombie
-    # wanders 0.7 either way in its 2x2, which still leaves the front in reach and the bed out of it
+    # beds sit right over the kill hole: golems stroll towards villagers, so that pull leads them into the hole along
+    # with the water. Pod cells: front at +2 (6-7.2 blocks from the zombie at +8), bed at 0/-1 (9-9.9 away).
+    zx, zz = ix, iz + 8                                     # the zombie's cell
     for px in (ix - 4, ix - 1, ix + 3):
         for y in range(lv + 11, lv + 15):
             for x in range(px - 1, px + 2):
-                for z in range(iz + 5, iz + 11):
-                    edge = x != px or z in (iz + 5, iz + 10)
+                for z in range(iz - 2, iz + 4):
+                    edge = x != px or z in (iz - 2, iz + 3)
                     if y == lv + 11:
                         b = WALL
                     elif y == lv + 12:
@@ -1929,13 +1929,13 @@ def iron_farm(w, site, ix, iz):
                     else:
                         b = AIR if edge else 'glass'       # lid: stops golems spawning in the pod
                     w.set(x, y, z, b)
-        w.set(px, lv + 11, iz + 8, 'red_bed[facing=south,part=foot]')
-        w.set(px, lv + 11, iz + 9, 'red_bed[facing=south,part=head]')
-    # the zombie: a 2x2 pit right over the kill hole, rimmed and roofed with glowstone; the open gap between rim and
-    # roof is its eye level, so villagers at the front of their pods see it through air
-    for x in range(ix - 2, ix + 2):
-        for z in range(iz - 2, iz + 2):
-            mid = x in (ix - 1, ix) and z in (iz - 1, iz)
+        w.set(px, lv + 11, iz, 'red_bed[facing=north,part=foot]')
+        w.set(px, lv + 11, iz - 1, 'red_bed[facing=north,part=head]')
+    # the zombie: a 1x1 pit rimmed and roofed with glowstone; the open gap between rim and roof is its eye level, so
+    # villagers at the front of their pods see it through air
+    for x in range(zx - 1, zx + 2):
+        for z in range(zz - 1, zz + 2):
+            mid = x == zx and z == zz
             w.set(x, lv + 11, z, WALL)
             w.set(x, lv + 12, z, AIR if mid else 'glowstone')
             w.set(x, lv + 13, z, AIR)
