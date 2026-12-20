@@ -1956,6 +1956,8 @@ def iron_farm(w, site, ix, iz):
             w.set(px, b + 12, iz + 3, 'fletching_table')
             w.set(px, b + 14, iz + 3, 'glass')              # no air on the table: golems can't spawn on it
 
+    w.golem_zones = getattr(w, 'golem_zones', []) + [(ix - 12, ix + 11, iz - 10, iz + 11, lv + GAP * k + 4, lv + GAP * k + 17)
+                                                      for k in range(MODS)]
     for k in range(MODS):
         module(lv + GAP * k, k > 0)
     # the ladder up through every module, in the north-east corner on the tower wall; it opens into each collection
@@ -2371,7 +2373,36 @@ def compose(H, N, hx0, hz0, floor_cut=140, light=True):
     seal_water(terrain, w, site)
     if light:
         light_pass(terrain, w, site)
+    golem_guard(terrain, w)
     return terrain, w, site, tops
+
+
+NO_GOLEM_FLOOR = ('glass', 'glowstone', 'sea_lantern', 'leaves', 'light', 'water', 'lava', 'carpet', 'sign', 'torch',
+                  'flower', 'poppy', 'dandelion', 'rail', 'button', 'pressure_plate', 'lantern', 'vine', 'iron_chain')
+
+
+def golem_guard(allv, w):
+    """Iron golems summoned by a module's villagers can appear on any block with collision within 8 blocks sideways
+    and 6 up or down of them. Every such spot outside the kill rooms (ledges, cornices, the roof) gets an invisible
+    light block (level 0) on top: not air, so no golem can spawn there."""
+    def empty(c):
+        v = allv.get(c)
+        return v is None or c in w.carved and v is None
+    placed = 0
+    for (x0, x1, z0, z1, y0, y1) in getattr(w, 'golem_zones', []):
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                for y in range(y0, y1 + 1):
+                    v = allv.get((x, y, z))
+                    if v is None or any(k in v for k in NO_GOLEM_FLOOR):
+                        continue
+                    if empty((x, y + 1, z)) and empty((x, y + 2, z)) and empty((x, y + 3, z)):
+                        name = 'minecraft:light[level=0]'
+                        w.set(x, y + 1, z, name)
+                        allv[(x, y + 1, z)] = name
+                        placed += 1
+    print('  golem guard: blocked', placed, 'stray golem spawn spots')
+    return placed
 
 
 def turn(blocks, labels, cx=CX, cz=CZ):

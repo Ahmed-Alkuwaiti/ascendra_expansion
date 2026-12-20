@@ -69,7 +69,7 @@ wait_for(r'Done \(', 900)
 send('stop')
 proc.wait()
 dirs = [os.path.dirname(f) for f in glob.glob('rworld/**/r.*.mca', recursive=True)]
-over = [d for d in dirs if 'nether' not in d and 'end' not in d.split('/')[-2:][0]]
+over = [d for d in dirs if d.endswith('/region') and 'nether' not in d and 'the_end' not in d]
 target = sorted(over, key=len)[0] if over else 'rworld/region'
 print('world folders with regions:', sorted(set(dirs)), '-> using', target)
 os.makedirs(target, exist_ok=True)

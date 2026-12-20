@@ -110,6 +110,7 @@
 "minecraft:lectern",
 "minecraft:lectern[facing=east]",
 "minecraft:lectern[facing=west]",
+"minecraft:light[level=0]",
 "minecraft:light[level=15,waterlogged=false]",
 "minecraft:light[level=15,waterlogged=true]",
 "minecraft:light[level=15]",
