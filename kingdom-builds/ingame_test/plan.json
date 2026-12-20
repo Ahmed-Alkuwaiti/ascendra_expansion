@@ -9,6 +9,9 @@
    237,
    -250
   ],
+  "pre": [
+   "time set 12500"
+  ],
   "summon": [
    [
     "villager",
@@ -38,7 +41,7 @@
     "zombie",
     [
      1131,
-     218,
+     219,
      -264
     ]
    ]
@@ -48,6 +51,10 @@
    "villager",
    "zombie",
    "iron_golem"
+  ],
+  "diag": [
+   "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s Brain.memories",
+   "time query daytime"
   ],
   "checks": [
    {
@@ -159,21 +166,13 @@
     [
      1095,
      199,
-     -172
+     -170
     ]
    ],
    [
     "zombie",
     [
-     1095,
-     199,
-     -171
-    ]
-   ],
-   [
-    "zombie",
-    [
-     1095,
+     1096,
      199,
      -170
     ]
@@ -181,25 +180,25 @@
    [
     "zombie",
     [
-     1095,
-     199,
-     -169
-    ]
-   ],
-   [
-    "zombie",
-    [
-     1095,
-     199,
-     -168
-    ]
-   ],
-   [
-    "zombie",
-    [
      1097,
      199,
-     -172
+     -170
+    ]
+   ],
+   [
+    "zombie",
+    [
+     1098,
+     199,
+     -170
+    ]
+   ],
+   [
+    "zombie",
+    [
+     1099,
+     199,
+     -170
     ]
    ]
   ],
@@ -213,7 +212,7 @@
     "data_get": [
      1097,
      200,
-     -170,
+     -169,
      "SpawnData"
     ]
    },
@@ -254,20 +253,29 @@
    },
    {
     "what": "drop shaft not flooded",
-    "block": [
+    "not_block": [
      1100,
      188,
      -170,
-     "minecraft:air"
+     "minecraft:water"
     ]
    },
    {
     "what": "killing booth not flooded",
-    "block": [
+    "not_block": [
+     1100,
+     182,
+     -170,
+     "minecraft:water"
+    ]
+   },
+   {
+    "what": "player side of the booth not flooded",
+    "not_block": [
      1102,
      182,
      -170,
-     "minecraft:air"
+     "minecraft:water"
     ]
    }
   ]

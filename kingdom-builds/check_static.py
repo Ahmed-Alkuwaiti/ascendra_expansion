@@ -22,7 +22,7 @@ xp = (CX + 30, CZ + 30)
 
 
 def in_xp_room(x, y, z):
-    return abs(x - xp[0]) <= 4 and abs(z - xp[1]) <= 4 and T2 - 1 <= y <= T2 + 10
+    return abs(x - xp[0]) <= 4 and abs(z - xp[1]) <= 4 and T2 - 1 <= y <= T2 + 3
 
 
 dark = g.dark_spawn_spots(in_xp_room)

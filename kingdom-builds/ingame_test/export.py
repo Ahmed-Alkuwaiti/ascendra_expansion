@@ -94,10 +94,13 @@ def main(S):
     h = vc.DISTRICT_HALF
     lv = site.median(ix - h, iz - h, ix + h, iz + h)
     pods = [(ix + dx, lv + 12, iz + dz) for dx in (-3, 3) for dz in (-2, 2)]
+    vsel = f'@e[type=minecraft:villager,x={ix - 9},y={lv + 10},z={iz - 9},dx=18,dy=6,dz=18]'
     tests.append({
         'name': 'iron_farm', 'box': [ix - 14, lv - 3, iz - 14, ix + 14, lv + 30, iz + 14],
-        'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 11, iz]]],
+        'pre': ['time set 12500'],                       # dusk: the villagers go to bed first, then wake up and panic
+        'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz]]],
         'ticks': 36000, 'probe': ['villager', 'zombie', 'iron_golem'],
+        'diag': [f'execute as {vsel} run data get entity @s Brain.memories', 'time query daytime'],
         'checks': [
             {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 3, iz + b] for a in (-1, 0, 1) for b in (-1, 0, 1)],
              'item': 'minecraft:iron_ingot', 'min': 1},
@@ -111,18 +114,19 @@ def main(S):
     cz = CZ + int(round(43 * math.sin(math.radians(45))))
     hx = cx + 3
     inside = [(dx, dz) for dx in range(-3, 4) for dz in range(-3, 4) if math.hypot(dx, dz) <= 3.4]
-    zombies = [[cx + dx, T2 + 1, cz + dz] for dx, dz in inside if dx in (-2, 0) and abs(dz) <= 2][:6]
+    zombies = [[cx + u, T2 + 1, cz] for u in (-2, -1, 0, 1, 2)]
     tests.append({
         'name': 'xp_farm', 'box': [cx - 6, WL - 2, cz - 7, hx + 14, T2 + 14, cz + 7],
         'summon': [['zombie', p] for p in zombies],
         'ticks': 1200, 'probe': ['zombie'],
         'checks': [
-            {'what': 'spawner is set to zombies', 'data_get': [cx, T2 + 2, cz, 'SpawnData']},
+            {'what': 'spawner is set to zombies', 'data_get': [cx, T2 + 2, cz + 1, 'SpawnData']},
             {'what': 'zombies washed into the killing booth', 'count': 'zombie', 'area': [hx, WL + 2, cz, 0, 2, 0], 'min': 3},
             {'what': 'no zombies left in the spawner room', 'count': 'zombie', 'area': [cx - 4, T2 + 1, cz - 4, 8, 8, 8], 'max': 0},
             {'what': 'zombies in the booth are hurt by the fall', 'health_below': [hx, WL + 2, cz, 20]},
-            {'what': 'drop shaft not flooded', 'block': [hx, WL + 8, cz, 'minecraft:air']},
-            {'what': 'killing booth not flooded', 'block': [hx + 2, WL + 2, cz, 'minecraft:air']},
+            {'what': 'drop shaft not flooded', 'not_block': [hx, WL + 8, cz, 'minecraft:water']},
+            {'what': 'killing booth not flooded', 'not_block': [hx, WL + 2, cz, 'minecraft:water']},
+            {'what': 'player side of the booth not flooded', 'not_block': [hx + 2, WL + 2, cz, 'minecraft:water']},
         ]})
 
     # --- smelting hall in the keep, and the other keep floors

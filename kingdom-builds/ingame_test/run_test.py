@@ -108,15 +108,17 @@ for t in plan:
         continue
     for x, y, z, item, count in t.get('items', []):
         run(f'item replace block {x} {y} {z} container.0 with {item} {count}')
+    for cmd in t.get('pre', []):
+        run(cmd)
     for kind, (x, y, z) in t.get('summon', []):
         run(f'summon minecraft:{kind} {x + 0.5} {y} {z + 0.5} {{PersistenceRequired:1b}}')
     def probe(when):
         for kind in t.get('probe', []):
             area = [x0, y0, z0, x1 - x0, y1 - y0, z1 - z0]
-            out = ' '.join(run(f'execute if entity {sel(kind, area)}'))
-            m = re.search(r'count: (\d+)', out)
-            where = run(f'execute as {sel(kind, area)} run data get entity @s Pos')
-            print(f'  probe {when}: {m.group(1) if m else 0} {kind}', '; '.join(re.sub(r'.*entity data: ', '', l) for l in where[:6]))
+            where = [l for l in run(f'execute as {sel(kind, area)} run data get entity @s Pos') if 'entity data' in l]
+            print(f'  probe {when}: {len(where)} {kind}', '; '.join(re.sub(r'.*entity data: ', '', l) for l in where[:6]))
+        for cmd in t.get('diag', []):
+            print(f'  diag {when}:', ' | '.join(l[-300:] for l in run(cmd)[-4:]))
     probe('after setup')
     left = t['ticks']
     while left > 0:
@@ -131,9 +133,7 @@ for t in plan:
             total = sum(items(run(f'data get block {x} {y} {z} Items'), c['item']) for x, y, z in c['data_blocks'])
             check(name, what, total >= c.get('min', 1), f'{total} x {c["item"]}')
         elif 'count' in c:
-            out = ' '.join(run(f'execute if entity {sel(c["count"], c["area"])}'))
-            m = re.search(r'count: (\d+)', out)
-            k = int(m.group(1)) if m else 0
+            k = len([l for l in run(f'execute as {sel(c["count"], c["area"])} run data get entity @s Pos') if 'entity data' in l])
             ok = (k >= c['min']) if 'min' in c else (k <= c['max'])
             check(name, what, ok, f'{k} {c["count"]}')
         elif 'data_get' in c:
@@ -145,6 +145,10 @@ for t in plan:
             out = ' '.join(run(f'data get entity @e[type=minecraft:zombie,x={x},y={y},z={z},dx=0,dy=2,dz=0,limit=1] Health'))
             m = re.search(r'data: ([\d.]+)f', out)
             check(name, what, bool(m) and float(m.group(1)) < hp, out[-160:])
+        elif 'not_block' in c:
+            x, y, z, bid = c['not_block']
+            out = ' '.join(run(f'execute unless block {x} {y} {z} {bid}'))
+            check(name, what, 'passed' in out, out[-120:])
         elif 'block' in c:
             x, y, z, bid = c['block']
             out = ' '.join(run(f'execute if block {x} {y} {z} {bid}'))

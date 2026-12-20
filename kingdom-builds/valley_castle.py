@@ -1355,15 +1355,20 @@ def chapel_farms(w, site):
                     for dz in range(-5, 6):
                         if 3.4 < math.hypot(dx, dz) <= 4.5 and w.get(cx + dx, y, cz + dz) == 'minecraft:' + GLASS:
                             w.set(cx + dx, y, cz + dz, WALL)
-            w.set(cx, T2 + 2, cz, 'spawner')                 # zombie spawner; mobs appear 1 below to 1 above it (SpawnData written with the region file)
+            # the room is filled solid except one 1-wide, 2-high corridor along the diagonal axis; the spawner sits in
+            # the corridor's side wall, a source at the back washes every zombie forward through the sign into the drop
             for dx, dz in inside:
-                if dx * sx == -3:
-                    w.set(cx + dx, T2 + 1, cz + dz, 'water')
-                if dx * sx == 3:
-                    w.set(cx + dx, T2, cz + dz, 'water' if abs(dz) == 3 or abs(dz) == 2 else AIR)
+                for y in range(T2 + 1, T2 + 4):
+                    w.set(cx + dx, y, cz + dz, WALL)
             hx = cx + 3 * sx
+            for u in range(-3, 4):
+                for y in (T2 + 1, T2 + 2):
+                    w.keep_open(cx + u * sx, y, cz)
+            w.set(cx, T2 + 2, cz + 1, 'spawner')             # zombie spawner in the side wall (SpawnData written with the region file)
+            w.set(cx - 3 * sx, T2 + 1, cz, 'water')
+            w.reserved.discard((cx - 3 * sx, T2 + 1, cz))
             w.set(hx, T2, cz, 'oak_sign[rotation=0]')
-            for y in range(WL + 3, T2):
+            for y in range(WL + 2, T2):
                 w.keep_open(hx, y, cz)
             # killing booth: the mob lands in a 1x1 glass cell; hit its feet through the slab gap; drops go to a chest
             w.set(hx, WL + 1, cz, 'hopper[facing=down]')
@@ -1855,14 +1860,17 @@ def iron_farm(w, site, ix, iz):
                 for x in range(ix + dx - 1, ix + dx + 2):
                     for z in range(zz - 1, zz + 3):
                         edge = x in (ix + dx - 1, ix + dx + 1) or z in (zz - 1, zz + 2)
-                        w.set(x, y, z, 'glass' if edge else AIR)
+                        # lower two layers solid: a villager lying in bed can't see the zombie (so it can sleep),
+                        # standing up it sees it through the glass above and panics
+                        w.set(x, y, z, (WALL if y <= lv + 12 else 'glass') if edge else AIR)
             w.set(ix + dx, lv + 11, zz, 'red_bed[facing=south,part=foot]')
             w.set(ix + dx, lv + 11, zz + 1, 'red_bed[facing=south,part=head]')
-    for y in range(lv + 11, lv + 15):                       # the zombie's cell, where every villager can see it
+    w.set(ix, lv + 11, iz, WALL)                            # the zombie stands a block higher than the villagers
+    for y in range(lv + 12, lv + 16):                       # its glass cell
         for x in range(ix - 1, ix + 2):
             for z in range(iz - 1, iz + 2):
                 w.set(x, y, z, 'glass' if (x != ix or z != iz) else AIR)
-    w.set(ix, lv + 15, iz, 'glass')
+    w.set(ix, lv + 16, iz, 'glass')
     for x in range(ix - S + 1, ix + S):                     # roof: slabs (golems can't spawn on them) and a parapet
         for z in range(iz - S + 1, iz + S):
             w.set(x, top, z, 'smooth_sandstone_slab')
@@ -2157,7 +2165,7 @@ def light_pass(allv, w, site):
     xp = (CX + 30, CZ + 30)
 
     def in_xp(x, y, z):
-        return abs(x - xp[0]) <= 4 and abs(z - xp[1]) <= 4 and T2c - 1 <= y <= T2c + 10
+        return abs(x - xp[0]) <= 4 and abs(z - xp[1]) <= 4 and T2c - 1 <= y <= T2c + 3
 
     box = (RX0 - 40, 140, RZ0 - 40, RX1 + 40, 319, RZ1 + 40)
     sx, sz = CX, RZ0 - 20
