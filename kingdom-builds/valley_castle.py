@@ -1887,6 +1887,9 @@ def iron_farm(w, site, ix, iz):
                 # glass under the sources: golems can't spawn on glass, so none appears standing in still source
                 # water (which doesn't push) where it would wait forever
                 w.set(x, lv + 6, z, 'glass')
+                # and a glass roof one block over them: a golem (2.7 tall) can't step in, so it always stands in
+                # moving water instead of parking in the still sources nearest the villagers' beds
+                w.set(x, lv + 8, z, 'glass')
             else:
                 # the water already spread: a block written into a world never gets its first flow update, so the
                 # sources would sit still and push nothing. Level = steps from the nearest edge (4 at the middle).
