@@ -116,6 +116,16 @@ def diag(when):
     for kind in ('villager', 'zombie', 'iron_golem'):
         out = [l for l in run(f'execute as @e[type=minecraft:{kind},{box}] run data get entity @s Pos') if 'entity data' in l]
         print(f'  {when}: {len(out)} {kind}', '; '.join(re.sub(r'.*entity data: ', '', l) for l in out[:9]))
+    out = [l for l in run(f'execute as @e[type=minecraft:iron_golem,x={ix},y={lv + 40},z={iz},distance=..80] run data get entity @s Health') if 'entity data' in l]
+    print(f'  {when}: golem health', '; '.join(re.sub(r'.*entity data: ', '', l) for l in out[:12]))
+    out = [l for l in run(f'execute as @e[type=minecraft:item,x={ix},y={lv + 40},z={iz},distance=..80] run data get entity @s') if 'entity data' in l]
+    print(f'  {when}: {len(out)} items lying around', '; '.join(re.sub(r'.*entity data: ', '', l)[:300] for l in out[:4]))
+    for yy in range(2, 9):
+        out = run(f'execute if block {ix - 1} {lv + yy} {iz - 1} minecraft:lava')
+        print(f'  {when}: lava at b+{yy}?', out[-1][-30:] if out else '')
+    for a2 in range(-2, 2):
+        out = run(f'data get block {ix + a2} {lv + 3} {iz - 1} Items')
+        print(f'  {when}: hopper {a2}:', out[-1][-160:] if out else '')
     out = [l for l in run(f'execute as @e[type=minecraft:iron_golem,x={ix},y={lv + 40},z={iz},distance=..80] run data get entity @s Pos') if 'entity data' in l]
     print(f'  {when}: {len(out)} golems within 80', '; '.join(re.sub(r'.*entity data: ', '', l) for l in out[:12]))
     out = run(f'data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x={ix - 1},y={lv + 12},z={iz}] Brain.memories')
@@ -126,6 +136,9 @@ def diag(when):
 
 print('  summon output:', ' | '.join(run(f'summon minecraft:villager {ix + 0.5} {lv + 30} {iz + 13.5}')[-1:]))
 run(f'kill @e[type=minecraft:villager,x={ix},y={lv + 30},z={iz + 13},distance=..2]')
+run(f'summon minecraft:item {ix - 0.5} {lv + 4.5} {iz - 0.5} {{Item:{{id:"minecraft:iron_nugget",count:7}}}}')
+run('tick sprint 100', 120)
+time.sleep(2)
 diag('after setup')
 left = 24000
 while left > 0:
