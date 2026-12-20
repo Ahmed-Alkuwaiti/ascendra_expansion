@@ -93,14 +93,14 @@ def main(S):
     ix, iz = next((dx, dz) for (dx, dz, k) in vc.DISTRICTS if k == 'iron')
     h = vc.DISTRICT_HALF
     lv = site.median(ix - h, iz - h, ix + h, iz + h)
-    pods = [(ix + dx, lv + 12, iz + dz) for dx in (-3, 3) for dz in (-2, 2)]
+    pods = [(ix + dx, lv + 12, iz + 1) for dx in (-3, 0, 3)]
     vsel = f'@e[type=minecraft:villager,x={ix - 9},y={lv + 10},z={iz - 9},dx=18,dy=6,dz=18]'
     tests.append({
         'name': 'iron_farm', 'box': [ix - 14, lv - 3, iz - 14, ix + 14, lv + 30, iz + 14],
         'pre': ['time set 12500'],                       # dusk: the villagers go to bed first, then wake up and panic
-        'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz]]],
-        'ticks': 36000, 'probe': ['villager', 'zombie', 'iron_golem'],
-        'step': 2000,
+        'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz - 7]]],
+        'ticks': 48000, 'probe': ['villager', 'zombie', 'iron_golem'],
+        'step': 3000,
         'diag': ['time query gametime',
                  f'execute as {vsel} run data get entity @s Brain.memories."minecraft:golem_detected_recently"'] +
                 [f'data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x={x},y={y},z={z}] {k}'
@@ -110,7 +110,7 @@ def main(S):
             {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 2, iz + b] for a in (-1, 0) for b in (-1, 0)],
              'item': 'minecraft:iron_ingot', 'min': 1},
             {'what': 'villagers still alive', 'count': 'villager', 'area': [ix - 9, lv + 10, iz - 9, 18, 6, 18], 'min': 3},
-            {'what': 'zombie still in its cell', 'count': 'zombie', 'area': [ix - 1, lv + 10, iz - 1, 2, 5, 2], 'min': 1},
+            {'what': 'zombie still in its cell', 'count': 'zombie', 'area': [ix - 1, lv + 10, iz - 8, 2, 5, 2], 'min': 1},
             {'what': 'no golems escaped the platform', 'count': 'iron_golem', 'area': [ix - 30, lv - 3, iz - 30, 60, 3 + 6, 60], 'max': 0},
         ]})
 

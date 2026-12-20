@@ -18,15 +18,15 @@
     [
      1128,
      219,
-     -266
+     -263
     ]
    ],
    [
     "villager",
     [
-     1128,
+     1131,
      219,
-     -262
+     -263
     ]
    ],
    [
@@ -34,7 +34,7 @@
     [
      1134,
      219,
-     -266
+     -263
     ]
    ],
    [
@@ -42,26 +42,26 @@
     [
      1131,
      219,
-     -264
+     -271
     ]
    ]
   ],
-  "ticks": 36000,
+  "ticks": 48000,
   "probe": [
    "villager",
    "zombie",
    "iron_golem"
   ],
-  "step": 2000,
+  "step": 3000,
   "diag": [
    "time query gametime",
    "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s Brain.memories.\"minecraft:golem_detected_recently\"",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-266] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-266] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-262] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-262] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-266] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-266] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-263] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-263] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1131,y=219,z=-263] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1131,y=219,z=-263] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-263] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-263] Brain.memories",
    "data get block 1130 209 -265 Items",
    "data get block 1130 209 -264 Items",
    "data get block 1131 209 -265 Items",
@@ -114,7 +114,7 @@
     "area": [
      1130,
      217,
-     -265,
+     -272,
      2,
      5,
      2

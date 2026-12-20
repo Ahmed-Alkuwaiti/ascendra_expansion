@@ -1831,9 +1831,9 @@ def district_base(w, site, cx, cz):
 def iron_farm(w, site, ix, iz):
     """A working iron farm in a mesa tower (classic villager-pod + lava-blade layout).
 
-    Bring 3 villagers and 1 zombie (name-tag it) into the glass pod on top. Golems spawn on the platform
-    (lv+7), wander into the 3x3 pit in the middle, die in the lava held up by signs, and their iron falls
-    into 9 hoppers that empty into 9 barrels in the collection room at ground level."""
+    Bring 3 villagers (one per pod, on top) and 1 zombie (name-tag it) into the cage. Golems spawn on the platform
+    (lv+7), the water washes them into the 2x2 hole in the middle, they die in the lava held up by signs, and their
+    iron falls into 4 hoppers that empty into 4 barrels in the collection room."""
     lv = district_base(w, site, ix, iz)
     S = 9                                                   # shell half-width
     top = lv + 17
@@ -1882,6 +1882,9 @@ def iron_farm(w, site, ix, iz):
             if x in (ix - 7, ix + 6) or z in (iz - 7, iz + 6):
                 w.set(x, lv + 7, z, 'water')
                 w.flow_ok.add((x, lv + 7, z))
+                # glass under the sources: golems can't spawn on glass, so none appears standing in still source
+                # water (which doesn't push) where it would wait forever
+                w.set(x, lv + 6, z, 'glass')
     # containment: glass from the platform up to the pod floor all round the room (nothing left a golem could
     # spawn in); glass ceiling = the pod floor (golems need 3 blocks)
     for x in range(ix - 8, ix + 9):
@@ -1890,35 +1893,36 @@ def iron_farm(w, site, ix, iz):
                 for y in range(lv + 7, lv + 10):
                     w.set(x, y, z, 'glass')
             w.set(x, lv + 10, z, 'glass')
-    # the villager pod: three 1x2 glass cells with a bed as the floor, the zombie cell in the middle
-    for k, dx in enumerate((-3, 3, 0)):
-        if dx == 0:
-            continue
-        for dz in (-2, 2):
-            zz = iz + dz
-            # walls two blocks high (stone, then glowstone, which golems can't spawn on): a villager lying in bed
-            # can't see the zombie, so it sleeps; standing on the bed it looks over the wall through open air and
-            # panics. A glass lid one block above head height stops golems spawning in the pod.
-            for y in range(lv + 11, lv + 15):
-                for x in range(ix + dx - 1, ix + dx + 2):
-                    for z in range(zz - 1, zz + 3):
-                        edge = x in (ix + dx - 1, ix + dx + 1) or z in (zz - 1, zz + 2)
-                        if y == lv + 11:
-                            b = WALL if edge else AIR
-                        elif y == lv + 12:
-                            b = 'glowstone' if edge else AIR
-                        elif y == lv + 13:
-                            b = AIR
-                        else:
-                            b = AIR if edge else 'glass'
-                        w.set(x, y, z, b)
-            w.set(ix + dx, lv + 11, zz, 'red_bed[facing=south,part=foot]')
-            w.set(ix + dx, lv + 11, zz + 1, 'red_bed[facing=south,part=head]')
-    # the zombie: a 1x1 pit a block higher than the villagers, rimmed and roofed with glowstone. The roof stops it
-    # jumping onto the rim; the open gap between rim and roof is its eye level, so villagers see it through air.
-    for x in range(ix - 1, ix + 2):
-        for z in range(iz - 1, iz + 2):
-            mid = x == ix and z == iz
+    # The villagers and the zombie, on the room's glass ceiling. Minecraft 26.1 rules (read from the game code): a
+    # villager panics while it sees a zombie within 8 blocks, and only a panicking villager calls for a golem (with
+    # 3 villagers that slept in the last day). A panicking villager does not go back to its schedule, so does not
+    # sleep, until it calms down, which needs the zombie out of reach. So each villager gets a 3-long pod running
+    # straight away from the zombie: the front cell is 7 blocks from it (panic), the bed at the back is 9 away
+    # (calm, and asleep at night). A villager that wanders to the front panics, flees to its bed, calms down; over
+    # and over all day. Three pods side by side keep all three villagers within 10 blocks of each other.
+    zx, zz = ix, iz - 7                                     # the zombie's cell
+    for dx in (-3, 0, 3):
+        px = ix + dx
+        for y in range(lv + 11, lv + 15):
+            for x in range(px - 1, px + 2):
+                for z in range(iz - 1, iz + 4):
+                    edge = x != px or z in (iz - 1, iz + 3)
+                    if y == lv + 11:
+                        b = WALL
+                    elif y == lv + 12:
+                        b = 'glowstone' if edge else AIR
+                    elif y == lv + 13:
+                        b = AIR
+                    else:
+                        b = AIR if edge else 'glass'       # lid: stops golems spawning in the pod
+                    w.set(x, y, z, b)
+        w.set(px, lv + 11, iz + 1, 'red_bed[facing=south,part=foot]')
+        w.set(px, lv + 11, iz + 2, 'red_bed[facing=south,part=head]')
+    # the zombie: a 1x1 pit rimmed and roofed with glowstone; the open gap between rim and roof is its eye level, so
+    # villagers at the front of their pods see it through air
+    for x in range(zx - 1, zx + 2):
+        for z in range(zz - 1, zz + 2):
+            mid = x == zx and z == zz
             w.set(x, lv + 11, z, WALL)
             w.set(x, lv + 12, z, AIR if mid else 'glowstone')
             w.set(x, lv + 13, z, AIR)
