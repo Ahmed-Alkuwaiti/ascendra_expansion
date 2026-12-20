@@ -1,4 +1,4 @@
-name: Read Minecraft 26.1.2 villager code
+name: Read Minecraft 26.1.2 code
 
 on:
   push:
@@ -23,12 +23,13 @@ jobs:
           curl -s -L -o cfr.jar https://repo1.maven.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar
           mkdir x && cd x && unzip -q ../server.jar && ls META-INF/versions/*/
           inner=$(ls META-INF/versions/*/*.jar | head -1); mkdir ../mc && cd ../mc && unzip -q "../x/$inner"
-      - name: Decompile the villager schedule, panic and sleep code (full text)
+      - name: Decompile chunk loading (light, heightmaps, block entities)
         run: |
           cd mc
-          for pat in 'VillagerGoalPackages.class' 'SleepInBed.class' 'VillagerCalmDown.class' 'Brain.class' 'Villager.class' 'VillagerSensor*.class' 'VillagerHostilesSensor.class'; do
+          for pat in 'SerializableChunkData.class' 'ChunkStatusTasks.class' 'BlockEntityType.class'; do
             for f in $(find . -name "$pat" | grep -v '\$\$' | head -3); do
               echo "=================== $f"
               java -jar ../cfr.jar "$f" --silent true 2>/dev/null | grep -v '^import'
             done
           done
+          echo "=================== world layout"; ls -R . | head -0
