@@ -33,6 +33,10 @@ jobs:
         if: always()
         run: cd srv && python3 ../kingdom-builds/ingame_test/run_test.py
         timeout-minutes: 45
+      - name: Load the written region files and run the iron farm from them
+        if: always()
+        run: cd srv && python3 ../kingdom-builds/ingame_test/region_test.py
+        timeout-minutes: 45
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -40,5 +44,6 @@ jobs:
           name: sunhaven-test-logs
           path: |
             srv/server_console.log
+            srv/region_console.log
             srv/logs/latest.log
           if-no-files-found: ignore
