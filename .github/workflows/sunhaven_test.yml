@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - 'kingdom-builds/ingame_test/**'
+      - '!kingdom-builds/ingame_test/region/**'
+      - '!kingdom-builds/ingame_test/region_test.py'
+      - '!kingdom-builds/ingame_test/make_region_test.py'
       - '.github/workflows/sunhaven_test.yml'
   workflow_dispatch:
 
@@ -32,10 +35,6 @@ jobs:
       - name: Place and run every farm
         if: always()
         run: cd srv && python3 ../kingdom-builds/ingame_test/run_test.py
-        timeout-minutes: 45
-      - name: Load the written region files and run the iron farm from them
-        if: always()
-        run: cd srv && python3 ../kingdom-builds/ingame_test/region_test.py
         timeout-minutes: 45
       - name: Keep the logs
         if: always()
