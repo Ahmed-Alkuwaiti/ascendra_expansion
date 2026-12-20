@@ -44,6 +44,7 @@ rs.COLORS.update(EXTRA_COLORS)
 class World:
     def __init__(self):
         self.b = {}
+        self.carved = set()
 
     def set(self, x, y, z, name):
         if y > 319:                                # above the build limit: never written
@@ -51,8 +52,10 @@ class World:
             return
         if name is None:
             self.b.pop((x, y, z), None)
+            self.carved.add((x, y, z))             # remembered so the region writer clears real ground here too
         else:
             self.b[(x, y, z)] = name if ':' in name else 'minecraft:' + name
+            self.carved.discard((x, y, z))
 
     def get(self, x, y, z):
         return self.b.get((x, y, z))

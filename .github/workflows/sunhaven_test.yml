@@ -1,0 +1,44 @@
+name: Sunhaven in-game test
+
+on:
+  push:
+    paths:
+      - 'kingdom-builds/ingame_test/**'
+      - '.github/workflows/sunhaven_test.yml'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Download the vanilla 26.1.2 server
+        run: |
+          mkdir -p srv && cd srv
+          url=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | python3 -c "import sys,json; print([v['url'] for v in json.load(sys.stdin)['versions'] if v['id']=='26.1.2'][0])")
+          jar=$(curl -s "$url" | python3 -c "import sys,json; print(json.load(sys.stdin)['downloads']['server']['url'])")
+          curl -s -o server.jar "$jar"
+          ls -la server.jar
+      - name: Check every block state against the server's block list
+        run: |
+          cd srv
+          java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports > reports.log 2>&1 || (tail -30 reports.log; exit 1)
+          python3 ../kingdom-builds/ingame_test/validate_states.py generated/reports/blocks.json ../kingdom-builds/ingame_test/all_states.json
+      - name: Place and run every farm
+        if: always()
+        run: cd srv && python3 ../kingdom-builds/ingame_test/run_test.py
+        timeout-minutes: 45
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunhaven-test-logs
+          path: |
+            srv/server_console.log
+            srv/logs/latest.log
+          if-no-files-found: ignore

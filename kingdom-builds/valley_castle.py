@@ -113,12 +113,12 @@ def muqarnas(w, cx, cz, r, y, depth=3):
                     w.set(x, y - depth + k, z, (ACCENT, TRIM, 'cyan_glazed_terracotta')[(k + x + z) % 3] if k == depth - 1 else (BAND if (x + z) % 2 else TRIM))
 
 
-def dome(w, cx, y0, cz, r, lantern=True):
+def dome(w, cx, y0, cz, r, lantern=True, squash=1.15):
     """Copper dome with gold ribs and an optional open lantern with a gold finial."""
     for x in range(cx - r, cx + r + 1):
         for z in range(cz - r, cz + r + 1):
             for y in range(y0, y0 + r + 1):
-                d = math.sqrt((x - cx) ** 2 + (z - cz) ** 2 + ((y - y0) * 1.15) ** 2)
+                d = math.sqrt((x - cx) ** 2 + (z - cz) ** 2 + ((y - y0) * squash) ** 2)
                 if r - 1.0 < d <= r + 0.3:
                     ang = math.degrees(math.atan2(z - cz, x - cx)) % 45
                     if (ang < 3.5 or ang > 41.5) and y > y0:
@@ -130,7 +130,7 @@ def dome(w, cx, y0, cz, r, lantern=True):
                     else:
                         name = DOME
                     w.set(x, y, z, name)
-    top = y0 + int(r / 1.15)
+    top = y0 + int(r / squash)
     if lantern and r >= 6:
         for y in range(top, top + 4):
             for x in range(cx - 2, cx + 3):
@@ -686,8 +686,8 @@ def centrepiece(w, site):
     """A round lake with an island rising in three arcaded tiers, waterfalls pouring from them, four bridges and grand
     stairs on the axes, four minarets, four domed chapels, and on top a colonnaded drum carrying a great copper dome."""
     WL = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
-    tiers = [(39.5, WL + 9), (30.5, WL + 18), (22.5, WL + 27)]
-    R_LAKE, R_RIM = 55.5, 58.5
+    tiers = [(64, WL + 9), (50, WL + 18), (36, WL + 27)]
+    R_LAKE, R_RIM = 67.5, 70.5
 
     def tier_top(d):
         t = None
@@ -696,8 +696,8 @@ def centrepiece(w, site):
                 t = top
         return t
 
-    for x in range(CX - 60, CX + 61):
-        for z in range(CZ - 60, CZ + 61):
+    for x in range(CX - 72, CX + 73):
+        for z in range(CZ - 72, CZ + 73):
             d = math.hypot(x - CX, z - CZ)
             if d > R_RIM:
                 continue
@@ -796,8 +796,8 @@ def centrepiece(w, site):
     # four minarets on the first tier, on the diagonals
     mtops = []
     for a in (45, 135, 225, 315):
-        x = CX + int(round(35 * math.cos(math.radians(a))))
-        z = CZ + int(round(35 * math.sin(math.radians(a))))
+        x = CX + int(round(57 * math.cos(math.radians(a))))
+        z = CZ + int(round(57 * math.sin(math.radians(a))))
         y0, y1 = tiers[0][1] + 1, WL + 116
         for y in range(y0, y1 + 1):
             for xx in range(x - 3, x + 4):
@@ -826,36 +826,36 @@ def centrepiece(w, site):
         mtops.append(dome(w, x, y1 + 5, z, 3))
     # four domed chapels on the second tier
     for a in (45, 135, 225, 315):
-        x = CX + int(round(26.5 * math.cos(math.radians(a))))
-        z = CZ + int(round(26.5 * math.sin(math.radians(a))))
+        x = CX + int(round(43 * math.cos(math.radians(a))))
+        z = CZ + int(round(43 * math.sin(math.radians(a))))
         drum(w, x, z, tiers[1][1] + 1, tiers[1][1] + 9, 4)
         dome(w, x, tiers[1][1] + 10, z, 4)
     # the palace on top: a colonnade ring, a tall drum with doors on the axes, and the great dome
     P = tiers[2][1]
-    n = int(2 * math.pi * 20.5)
+    n = int(2 * math.pi * 30.5)
     for k in range(n):
         ang = 2 * math.pi * k / n
-        x, z = CX + int(round(20.5 * math.cos(ang))), CZ + int(round(20.5 * math.sin(ang)))
+        x, z = CX + int(round(30.5 * math.cos(ang))), CZ + int(round(30.5 * math.sin(ang)))
         if k % 3 == 0:
             for y in range(P + 1, P + 15):
                 w.set(x, y, z, TRIM2)
         w.set(x, P + 15, z, TRIM)
         w.set(x, P + 16, z, 'sandstone_wall' if k % 3 else GOLD)
-    for x in range(CX - 21, CX + 22):
-        for z in range(CZ - 21, CZ + 22):
-            if 15.5 < math.hypot(x - CX, z - CZ) <= 20.5:
+    for x in range(CX - 31, CX + 32):
+        for z in range(CZ - 31, CZ + 32):
+            if 24.5 < math.hypot(x - CX, z - CZ) <= 30.5:
                 w.set(x, P + 15, z, ROOF2)
-    drum(w, CX, CZ, P + 1, P + 58, 15)
+    drum(w, CX, CZ, P + 1, P + 58, 24)
     for y in range(P + 9, P + 58, 7):
-        for x in range(CX - 16, CX + 17):
-            for z in range(CZ - 16, CZ + 17):
-                if 14.4 < math.hypot(x - CX, z - CZ) <= 15.5:
+        for x in range(CX - 25, CX + 26):
+            for z in range(CZ - 25, CZ + 26):
+                if 23.4 < math.hypot(x - CX, z - CZ) <= 24.5:
                     w.set(x, y, z, BAND)
     for yb in (P + 17, P + 31, P + 45, P + 55):                        # tile friezes round the drum
-        tile_band(w, CX, CZ, 15, yb, 3)
-    for k in range(16):                                               # projecting ribs up the drum
-        a = 2 * math.pi * (k + 0.5) / 16
-        x, z = CX + int(round(16 * math.cos(a))), CZ + int(round(16 * math.sin(a)))
+        tile_band(w, CX, CZ, 24, yb, 3)
+    for k in range(24):                                               # projecting ribs up the drum
+        a = 2 * math.pi * (k + 0.5) / 24
+        x, z = CX + int(round(25 * math.cos(a))), CZ + int(round(25 * math.sin(a)))
         for y in range(P + 16, P + 58):
             w.set(x, y, z, TRIM2 if (y - P) % 7 else GOLD)
         pinnacle(w, x, P + 61, z, 3)
@@ -864,24 +864,24 @@ def centrepiece(w, site):
         for u in range(-4, 5):
             for y in range(P + 1, P + 14):
                 if y < P + 9 or math.hypot(u, y - (P + 8)) <= 4.4:
-                    for t in (14, 15, 16):
+                    for t in (23, 24, 25):
                         w.set(CX + dx * t + ax * u, y, CZ + dz * t + az * u, AIR)
                 elif math.hypot(u, y - (P + 8)) <= 5.6:
-                    w.set(CX + dx * 16 + ax * u, y, CZ + dz * 16 + az * u, GOLD if u == 0 else TRIM)
-    for x in range(CX - 18, CX + 19):                               # a gold-railed gallery round the top of the drum
-        for z in range(CZ - 18, CZ + 19):
+                    w.set(CX + dx * 25 + ax * u, y, CZ + dz * 25 + az * u, GOLD if u == 0 else TRIM)
+    for x in range(CX - 27, CX + 28):                               # a gold-railed gallery round the top of the drum
+        for z in range(CZ - 27, CZ + 28):
             d = math.hypot(x - CX, z - CZ)
-            if 15.4 < d <= 17.5:
+            if 24.4 < d <= 26.5:
                 w.set(x, P + 59, z, TRIM)
-                if d > 16.5:
+                if d > 25.5:
                     w.set(x, P + 60, z, GOLD if int(math.degrees(math.atan2(z - CZ, x - CX))) % 15 < 3 else 'sandstone_wall')
-    top = dome(w, CX, P + 59, CZ, 21)
+    top = dome(w, CX, P + 59, CZ, 34, squash=1.86)      # wide and low: 69 across, same height as before
     for k in range(4):
         w.set(CX, top + 1 + k, CZ, GOLD)
     w.set(CX, top + 5, CZ, 'end_rod')
     w.set(CX, top + 6, CZ, 'end_rod')
-    return {'dome': (CX, top + 6, CZ), 'minaret': (CX + 25, max(mtops), CZ - 25), 'lake': (CX - 48, WL, CZ - 8),
-            'falls': (CX - int(40 * math.cos(math.radians(33))), tiers[0][1], CZ - int(40 * math.sin(math.radians(33))))}
+    return {'dome': (CX, top + 6, CZ), 'minaret': (CX + 40, max(mtops), CZ - 40), 'lake': (CX - 66, WL, CZ - 8),
+            'falls': (CX - int(65 * math.cos(math.radians(33))), tiers[0][1], CZ - int(65 * math.sin(math.radians(33))))}
 
 
 def avenues(w, site, gates):
@@ -891,7 +891,7 @@ def avenues(w, site, gates):
         t0 = 13
         for t in range(t0, 200):
             x, z = gx - nx * t, gz - nz * t
-            if math.hypot(x - CX, z - CZ) <= 58.5:
+            if math.hypot(x - CX, z - CZ) <= 70.5:
                 break
             y = site.sg(x, z)
             for u in range(-6, 7):
@@ -905,7 +905,7 @@ def avenues(w, site, gates):
                     for k in range(1, 4):
                         w.set(xx, y + k, zz, TRIM2)
                     w.set(xx, y + 4, zz, 'lantern')
-            if math.hypot(x - CX, z - CZ) > 70 and t > 16:               # a colonnade along each side
+            if math.hypot(x - CX, z - CZ) > 80 and t > 16:               # a colonnade along each side
                 for u in (-9, 9):
                     xx, zz = x + ax * u, z + az * u
                     foundation(w, site, xx, zz, y)
@@ -1114,11 +1114,11 @@ def centre_extras(w, site):
     """Flying buttresses from the minarets to the drum, eight domed kiosks on the lowest tier, hanging gardens
     spilling over the tiers, lily pads, and a ring of obelisks round the promenade."""
     WL = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
-    tiers = [(39.5, WL + 9), (30.5, WL + 18), (22.5, WL + 27)]
+    tiers = [(64, WL + 9), (50, WL + 18), (36, WL + 27)]
     P = tiers[2][1]
     for a in (45, 135, 225, 315):                        # flying buttresses
         ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-        for level, (r0, r1, y0, y1) in enumerate(((31.6, 16.4, WL + 46, P + 30), (31.6, 16.4, WL + 68, P + 46), (31.6, 16.4, WL + 90, P + 57))):
+        for level, (r0, r1, y0, y1) in enumerate(((53.6, 25.4, WL + 46, P + 30), (53.6, 25.4, WL + 68, P + 46), (53.6, 25.4, WL + 90, P + 57))):
             steps = 60
             for i in range(steps + 1):
                 t = i / steps
@@ -1133,8 +1133,8 @@ def centre_extras(w, site):
                     x, z = CX + int(round(r * ca)), CZ + int(round(r * sa))
                     pinnacle(w, x, y + 1, z, 2)
     for a in [22.5 + 45 * k for k in range(8)]:          # kiosks on the first tier
-        x = CX + int(round(35 * math.cos(math.radians(a))))
-        z = CZ + int(round(35 * math.sin(math.radians(a))))
+        x = CX + int(round(57 * math.cos(math.radians(a))))
+        z = CZ + int(round(57 * math.sin(math.radians(a))))
         y = tiers[0][1]
         for (dx, dz) in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
             for k in range(1, 6):
@@ -1157,15 +1157,15 @@ def centre_extras(w, site):
             for dy in range(length):
                 if w.get(x, top - dy, z) is None:
                     w.set(x, top - dy, z, ('azalea_leaves', 'flowering_azalea_leaves', 'vine')[int(_h(x, dy, z, 2) * 3)])
-    for x in range(CX - 56, CX + 57):                    # lily pads
-        for z in range(CZ - 56, CZ + 57):
+    for x in range(CX - 68, CX + 69):                    # lily pads
+        for z in range(CZ - 68, CZ + 69):
             if w.get(x, WL, z) == 'minecraft:water' and w.get(x, WL + 1, z) is None and _h(x, WL, z, 3) < 0.05:
                 w.set(x, WL + 1, z, 'lily_pad')
     for k in range(48):                                  # obelisks round the promenade
         a = 2 * math.pi * k / 48
         if min(abs(math.degrees(a) % 90 - d) for d in (0, 90)) < 9:
             continue
-        x, z = CX + int(round(57 * math.cos(a))), CZ + int(round(57 * math.sin(a)))
+        x, z = CX + int(round(69 * math.cos(a))), CZ + int(round(69 * math.sin(a)))
         for y in range(WL + 3, WL + 9):
             w.set(x, y, z, TRIM2)
         w.set(x, WL + 9, z, GOLD)
@@ -1189,16 +1189,16 @@ def keep_floors(w, site):
     WL = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
     P = WL + 27
     floors = [P + 14, P + 26, P + 38, P + 48]
-    cells = [(dx, dz) for dx in range(-15, 16) for dz in range(-15, 16) if math.hypot(dx, dz) <= 14.4]
+    cells = [(dx, dz) for dx in range(-24, 25) for dz in range(-24, 25) if math.hypot(dx, dz) <= 23.4]
     for fy in floors:
         for dx, dz in cells:
             d = math.hypot(dx, dz)
             w.set(CX + dx, fy, CZ + dz, 'polished_granite' if int(d) % 4 == 0 else 'dark_oak_planks')
     # hanging lanterns under every ceiling
     for top in floors + [P + 58]:
-        for k in range(8):
-            a = 2 * math.pi * (k + 0.5) / 8
-            x, z = CX + int(round(6 * math.cos(a))), CZ + int(round(6 * math.sin(a)))
+        for k in range(12):
+            a = 2 * math.pi * (k + 0.5) / 12
+            x, z = CX + int(round(10 * math.cos(a))), CZ + int(round(10 * math.sin(a)))
             w.set(x, top - 1, z, 'chain')
             w.set(x, top - 2, z, 'lantern[hanging=true]')
 
@@ -1216,8 +1216,9 @@ def keep_floors(w, site):
 
     # 0. storage vault (ground floor, the four doors open into it)
     y0 = P + 1
-    ring(8.5, 9.5, y0, y0 + 2, 'chest[facing={f}]')
-    ring(5.5, 6.5, y0, y0 + 1, 'barrel[facing=up]', gap=15)
+    ring(16.5, 17.5, y0, y0 + 2, 'chest[facing={f}]', gap=8)
+    ring(13.5, 14.5, y0, y0 + 2, 'chest[facing={f}]', face_in=False, gap=8)
+    ring(8.5, 9.5, y0, y0 + 1, 'barrel[facing=up]', gap=12)
     w.set(CX, y0, CZ, 'crafting_table')
     w.set(CX + 1, y0, CZ, 'ender_chest[facing=east]')
     w.set(CX - 1, y0, CZ, 'cartography_table')
@@ -1227,10 +1228,10 @@ def keep_floors(w, site):
     kinds = ('furnace', 'blast_furnace', 'smoker', 'furnace')
     for side, (nx, nz) in enumerate(((0, -1), (0, 1), (-1, 0), (1, 0))):
         inward = CARD[(-nx, -nz)]
-        for t in range(-5, 6):
+        for t in range(-9, 10):
             if abs(t) <= 1:
                 continue
-            ax, az = (t, 8 * nz) if nx == 0 else (8 * nx, t)
+            ax, az = (t, 13 * nz) if nx == 0 else (13 * nx, t)
             x, z = CX + ax, CZ + az
             w.set(x, y0, z, f'chest[facing={inward}]')
             w.set(x, y0 + 1, z, 'hopper[facing=down]')
@@ -1250,36 +1251,37 @@ def keep_floors(w, site):
             if max(abs(dx), abs(dz)) == 2 and not (dx == 0 or dz == 0):
                 w.set(CX + dx, y0, CZ + dz, 'bookshelf')
                 w.set(CX + dx, y0 + 1, CZ + dz, 'bookshelf')
-    ring(9.5, 10.5, y0, y0 + 4, 'bookshelf', gap=10)
-    ring(9.5, 10.5, y0 + 2, y0 + 2, 'chiseled_bookshelf[facing={f}]', gap=10)
+    ring(16.5, 17.5, y0, y0 + 5, 'bookshelf', gap=8)
+    ring(16.5, 17.5, y0 + 2, y0 + 2, 'chiseled_bookshelf[facing={f}]', gap=8)
+    ring(12.5, 13.5, y0, y0 + 2, 'bookshelf', gap=14)
     for k in range(4):
         a = math.radians(45 + 90 * k)
-        x, z = CX + int(round(6.5 * math.cos(a))), CZ + int(round(6.5 * math.sin(a)))
+        x, z = CX + int(round(9 * math.cos(a))), CZ + int(round(9 * math.sin(a)))
         w.set(x, y0, z, f'lectern[facing={_card(CX - x, CZ - z)}]')
     w.set(CX + 4, y0, CZ + 4, 'anvil[facing=north]')
     # 3. brewery: eight brewing stations and a nether wart garden in soul sand planters
     y0 = P + 39
     for k in range(8):
         a = math.radians(22.5 + 45 * k)
-        x, z = CX + int(round(7 * math.cos(a))), CZ + int(round(7 * math.sin(a)))
+        x, z = CX + int(round(11 * math.cos(a))), CZ + int(round(11 * math.sin(a)))
         w.set(x, y0, z, 'polished_diorite')
         w.set(x, y0 + 1, z, 'brewing_stand')
-        tx, tz = CX + int(round(8 * math.cos(a + 0.2))), CZ + int(round(8 * math.sin(a + 0.2)))
+        tx, tz = CX + int(round(12 * math.cos(a + 0.12))), CZ + int(round(12 * math.sin(a + 0.12)))
         w.set(tx, y0, tz, 'water_cauldron[level=3]')
-        cx2, cz2 = CX + int(round(8 * math.cos(a - 0.2))), CZ + int(round(8 * math.sin(a - 0.2)))
+        cx2, cz2 = CX + int(round(12 * math.cos(a - 0.12))), CZ + int(round(12 * math.sin(a - 0.12)))
         w.set(cx2, y0, cz2, f'chest[facing={_card(CX - cx2, CZ - cz2)}]')
-    ring(9.6, 10.5, y0, y0, 'polished_deepslate', gap=10)
+    ring(16.6, 17.5, y0, y0, 'polished_deepslate', gap=8)
     for dx, dz in cells:
         d = math.hypot(dx, dz)
         ang = math.degrees(math.atan2(dz, dx)) % 90
-        if 9.6 < d <= 10.5 and min(ang, 90 - ang) >= 10:
+        if 16.6 < d <= 17.5 and min(ang, 90 - ang) >= 8:
             w.set(CX + dx, y0 + 1, CZ + dz, 'soul_sand')
             w.set(CX + dx, y0 + 2, CZ + dz, 'nether_wart[age=3]')
     w.set(CX, y0, CZ, 'ender_chest[facing=north]')
     # 4. royal bedchamber under the dome: a canopy bed, a real bed to set your spawn, wardrobes and carpet
     y0 = P + 49
     for dx, dz in cells:
-        if math.hypot(dx, dz) <= 9.5:
+        if math.hypot(dx, dz) <= 16.5:
             w.set(CX + dx, y0, CZ + dz, 'red_carpet')
     for dx in range(-3, 4):
         for dz in range(-4, 5):
@@ -1298,25 +1300,25 @@ def keep_floors(w, site):
         w.set(CX + dx, y0 + 1, CZ - 5, 'dark_oak_planks')        # headboard
         w.set(CX + dx, y0 + 2, CZ - 5, 'dark_oak_planks')
         w.set(CX + dx, y0 + 3, CZ - 5, 'dark_oak_trapdoor[facing=south,half=bottom,open=false]')
-    w.set(CX + 6, y0, CZ - 1, 'red_bed[facing=north,part=head]')
-    w.set(CX + 6, y0, CZ, 'red_bed[facing=north,part=foot]')
-    for k in range(10):                                           # wardrobes along the wall
-        a = math.radians(200 + 14 * k)
-        x, z = CX + int(round(9.5 * math.cos(a))), CZ + int(round(9.5 * math.sin(a)))
+    w.set(CX + 8, y0, CZ - 1, 'red_bed[facing=north,part=head]')
+    w.set(CX + 8, y0, CZ, 'red_bed[facing=north,part=foot]')
+    for k in range(16):                                           # wardrobes along the wall
+        a = math.radians(200 + 9 * k)
+        x, z = CX + int(round(16 * math.cos(a))), CZ + int(round(16 * math.sin(a)))
         for y in (y0, y0 + 1):
             w.set(x, y, z, f'barrel[facing={_card(CX - x, CZ - z)}]')
-    w.set(CX - 6, y0, CZ + 2, 'ender_chest[facing=east]')
+    w.set(CX - 8, y0, CZ + 2, 'ender_chest[facing=east]')
     # the spiral stair along the wall, from the vault to the bedchamber (cuts its own stairwell through each floor)
     top = floors[-1]
     for y in range(P + 1, top + 1):
-        a0 = math.radians(20 + 15 * (y - P - 1))
+        a0 = math.radians(20 + 9 * (y - P - 1))
         for dx, dz in cells:
             d = math.hypot(dx, dz)
-            if not 11.5 < d <= 14.4:
+            if not 20.5 < d <= 23.4:
                 continue
             a = math.atan2(dz, dx)
             da = (a - a0) % (2 * math.pi)
-            if da < math.radians(15):
+            if da < math.radians(9):
                 x, z = CX + dx, CZ + dz
                 f = _card(-math.sin(a), math.cos(a))
                 w.set(x, y, z, f'polished_deepslate_stairs[facing={f},half=bottom]')
@@ -1333,8 +1335,8 @@ def chapel_farms(w, site):
     T2 = WL + 18
     out = {}
     for a, use in ((45, 'xp'), (135, 'cane'), (225, 'wool'), (315, 'bees')):
-        cx = CX + int(round(26.5 * math.cos(math.radians(a))))
-        cz = CZ + int(round(26.5 * math.sin(math.radians(a))))
+        cx = CX + int(round(43 * math.cos(math.radians(a))))
+        cz = CZ + int(round(43 * math.sin(math.radians(a))))
         sx = 1 if cx > CX else -1
         sz = 1 if cz > CZ else -1
         inside = [(dx, dz) for dx in range(-4, 5) for dz in range(-4, 5) if math.hypot(dx, dz) <= 3.4]
@@ -1352,7 +1354,7 @@ def chapel_farms(w, site):
                     for dz in range(-5, 6):
                         if 3.4 < math.hypot(dx, dz) <= 4.5 and w.get(cx + dx, y, cz + dz) == 'minecraft:' + GLASS:
                             w.set(cx + dx, y, cz + dz, WALL)
-            w.set(cx, T2 + 3, cz, 'spawner')                 # zombie spawner (SpawnData written with the region file)
+            w.set(cx, T2 + 2, cz, 'spawner')                 # zombie spawner; mobs appear 1 below to 1 above it (SpawnData written with the region file)
             for dx, dz in inside:
                 if dx * sx == -3:
                     w.set(cx + dx, T2 + 1, cz + dz, 'water')
@@ -1552,7 +1554,7 @@ def shape_pass(w, site):
 # the reference style (the user's kreml_1 schematic): white diorite walls, red brick, pink granite, dark deepslate
 # cornices and frames, tuff accents, blue glass.  Applied as a final remap so the whole generator keeps one
 # vocabulary; set THEME = 'mesa' to keep the red-sandstone look instead.
-THEME = 'kremlin'
+THEME = 'mesa'
 KREMLIN = {
     'smooth_red_sandstone': 'polished_diorite', 'red_sandstone': 'bricks', 'cut_red_sandstone': 'polished_granite',
     'chiseled_red_sandstone': 'chiseled_tuff_bricks', 'smooth_sandstone': 'polished_andesite', 'cut_sandstone': 'polished_deepslate',
@@ -1805,6 +1807,15 @@ def iron_farm(w, site, ix, iz):
             if max(abs(x - ix), abs(z - iz)) == 2:
                 w.set(x, lv + 4, z, WALL)
                 w.set(x, lv + 5, z, WALL)
+    # water streams from the edge of the platform push every golem to the middle, where signs hold the water back
+    # and let the golem drop through into the lava blade
+    for x in range(ix - 7, ix + 8):
+        for z in range(iz - 7, iz + 8):
+            r = max(abs(x - ix), abs(z - iz))
+            if r == 7:
+                w.set(x, lv + 7, z, 'water')
+            elif r <= 1:
+                w.set(x, lv + 7, z, 'oak_sign[rotation=0]')
     # containment: glass from the platform to the pod floor; glass ceiling = the pod floor (golems need 3 blocks)
     for x in range(ix - 8, ix + 9):
         for z in range(iz - 8, iz + 9):
@@ -2017,7 +2028,7 @@ def palace(w, site):
     avenues(w, site, gate_list)
 
     def skip(x, z, m=0):
-        return (math.hypot(x - CX, z - CZ) <= 67 + m or in_district(x, z, m) or abs(x - CX) <= 11 + m or abs(z - CZ) <= 11 + m
+        return (math.hypot(x - CX, z - CZ) <= 72 + m or in_district(x, z, m) or abs(x - CX) <= 11 + m or abs(z - CZ) <= 11 + m
                 or not (RX0 + WALL_T + 2 + m <= x <= RX1 - WALL_T - 2 - m and RZ0 + WALL_T + 2 + m <= z <= RZ1 - WALL_T - 2 - m))
     terraces(w, site, RX0 + WALL_T + 2, RZ0 + WALL_T + 2, RX1 - WALL_T - 2, RZ1 - WALL_T - 2, cell=10, skip=skip, city=True)
     for (gx, gz, nrm) in gate_list:
@@ -2027,7 +2038,7 @@ def palace(w, site):
     out.update(centre_extras(w, site))
     keep_floors(w, site)
     out.update(chapel_farms(w, site))
-    out['inner'] = (CX, inner_ring(w, site), CZ - 64)
+    # the palace's own outer tier now stands where the inner ring wall was
     more_statues(w, site)
 
     def skip_out(x, z, m=0):                          # the outer town: between the great wall and the outer wall
@@ -2108,11 +2119,11 @@ if __name__ == '__main__':
     # cutaway of the keep's floors and of the XP farm chapel
     WLc = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
     Pk = WLc + 27
-    keep = {k: v for k, v in w.b.items() if math.hypot(k[0] - CX, k[2] - CZ) <= 16.5 and k[2] <= CZ and Pk - 1 <= k[1] <= Pk + 58}
+    keep = {k: v for k, v in w.b.items() if math.hypot(k[0] - CX, k[2] - CZ) <= 25.5 and k[2] <= CZ and Pk - 1 <= k[1] <= Pk + 58}
     render(keep, S + '/renders/keep_cutaway.png', 'Sunhaven keep: five floors inside the great drum',
-           labels=[(CX - 17, Pk + 6, CZ, 'Storage vault', 330, 0), (CX - 17, Pk + 20, CZ, 'Smelting hall', 330, 0),
-                   (CX - 17, Pk + 32, CZ, 'Enchanting library', 330, 0), (CX - 17, Pk + 43, CZ, 'Brewery', 330, 0),
-                   (CX - 17, Pk + 53, CZ, 'Royal bedchamber', 330, 0)],
+           labels=[(CX - 26, Pk + 6, CZ, 'Storage vault', 330, 0), (CX - 26, Pk + 20, CZ, 'Smelting hall', 330, 0),
+                   (CX - 26, Pk + 32, CZ, 'Enchanting library', 330, 0), (CX - 26, Pk + 43, CZ, 'Brewery', 330, 0),
+                   (CX - 26, Pk + 53, CZ, 'Royal bedchamber', 330, 0)],
            size=1500, subtitle='Cut open through the middle; a spiral stair climbs the wall through every floor')
     for name, (x, y, z) in t.items():
         if not name.startswith('chapel_'):
