@@ -54,3 +54,8 @@ neoForge.ideSyncTask generateModMetadata
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// Let ci/smoke.sh type console commands into the dev server.
+tasks.matching { it.name == 'runServer' }.configureEach {
+    standardInput = System.in
+}
