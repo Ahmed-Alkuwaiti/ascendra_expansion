@@ -9,6 +9,16 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 AIR = None
 EXTRA_COLORS = {
+    'chest': (160, 110, 40), 'barrel': (125, 90, 50), 'furnace': (110, 110, 110), 'blast_furnace': (90, 90, 95), 'smoker': (95, 80, 65),
+    'hopper': (70, 70, 75), 'enchanting_table': (120, 30, 40), 'bookshelf': (140, 100, 60), 'chiseled_bookshelf': (150, 110, 70),
+    'lectern': (170, 130, 80), 'brewing_stand': (200, 180, 90), 'water_cauldron': (60, 90, 200), 'anvil': (70, 70, 70),
+    'smithing_table': (60, 50, 60), 'grindstone': (140, 140, 140), 'stonecutter': (130, 130, 130), 'crafting_table': (150, 100, 55),
+    'cartography_table': (110, 80, 60), 'ender_chest': (30, 60, 60), 'spawner': (40, 50, 70), 'sugar_cane': (140, 190, 90),
+    'beehive': (190, 150, 80), 'soul_sand': (80, 60, 50), 'nether_wart': (150, 30, 40), 'red_wool': (160, 40, 40),
+    'red_carpet': (170, 45, 45), 'white_carpet': (235, 235, 235), 'red_bed': (180, 40, 40), 'dark_oak_planks': (66, 43, 20),
+    'dark_oak_fence': (66, 43, 20), 'chain': (60, 65, 75), 'poppy': (200, 30, 30), 'dandelion': (240, 220, 40),
+    'cornflower': (70, 100, 220), 'allium': (180, 110, 220), 'oxeye_daisy': (240, 240, 230), 'campfire': (120, 90, 50),
+    'sand': (219, 207, 163), 'oak_sign': (160, 130, 80), 'glass': (200, 225, 235),
     'smooth_basalt': (72, 72, 78), 'polished_blackstone_brick_wall': (48, 42, 48), 'farmland': (82, 52, 30),
     'wheat': (196, 178, 72), 'carrots': (230, 140, 40), 'potatoes': (190, 160, 70), 'red_bed': (170, 30, 30),
     'hopper': (70, 70, 74), 'spawner': (36, 50, 62), 'iron_block': (216, 216, 216), 'diamond_block': (98, 237, 228),
@@ -26,7 +36,7 @@ EXTRA_COLORS = {
     'quartz_slab': (236, 230, 223), 'smooth_sandstone_slab': (223, 214, 170), 'white_wool': (234, 236, 236), 'yellow_wool': (248, 197, 39),
     'red_sandstone_wall': (176, 92, 30), 'acacia_log': (103, 96, 86), 'acacia_leaves': (96, 140, 40), 'oak_log': (109, 85, 50),
     'stripped_acacia_log': (174, 92, 59), 'polished_granite': (154, 106, 89), 'raw_gold_block': (221, 169, 46),
-    'cyan_glazed_terracotta': (52, 132, 140), 'light_blue_glazed_terracotta': (94, 164, 208), 'oxidized_cut_copper': (79, 160, 130), 'oxidized_copper': (82, 162, 132), 'white_glazed_terracotta': (210, 225, 215), 'exposed_cut_copper': (160, 120, 100), 'spruce_trapdoor': (110, 80, 50), 'dark_oak_trapdoor': (66, 43, 20), 'pointed_dripstone': (150, 120, 100), 'beetroots': (150, 60, 50), 'sugar_cane': (130, 190, 90), 'oak_fence': (162, 130, 78), 'smoker': (90, 80, 70), 'cauldron': (60, 60, 65), 'grindstone': (140, 140, 140), 'fletching_table': (200, 180, 130), 'stonecutter': (120, 120, 120), 'brewing_stand': (120, 110, 90), 'smooth_sandstone_slab': (223, 214, 170), 'pumpkin': (200, 120, 30), 'carved_pumpkin': (200, 120, 30), 'melon': (110, 150, 40), 'oak_planks': (162, 130, 78), 'oak_sign': (162, 130, 78), 'smooth_stone': (160, 160, 160), 'ladder': (150, 110, 60), 'iron_door': (200, 200, 200), 'oak_door': (150, 120, 70), 'lily_pad': (32, 128, 48),
+    'cyan_glazed_terracotta': (52, 132, 140), 'light_blue_glazed_terracotta': (94, 164, 208), 'oxidized_cut_copper': (79, 160, 130), 'oxidized_copper': (82, 162, 132), 'white_glazed_terracotta': (210, 225, 215), 'exposed_cut_copper': (160, 120, 100), 'spruce_trapdoor': (110, 80, 50), 'dark_oak_trapdoor': (66, 43, 20), 'pointed_dripstone': (150, 120, 100), 'polished_diorite': (200, 201, 202), 'diorite_wall': (188, 188, 190), 'polished_diorite_stairs': (200, 201, 202), 'polished_diorite_slab': (200, 201, 202), 'bricks': (150, 90, 75), 'brick_wall': (150, 90, 75), 'brick_stairs': (150, 90, 75), 'brick_slab': (150, 90, 75), 'polished_granite': (175, 110, 90), 'polished_granite_stairs': (175, 110, 90), 'polished_granite_slab': (175, 110, 90), 'granite_wall': (160, 105, 85), 'chiseled_tuff_bricks': (110, 112, 104), 'tuff_bricks': (98, 100, 92), 'tuff_brick_wall': (98, 100, 92), 'polished_andesite': (135, 137, 136), 'polished_andesite_slab': (135, 137, 136), 'polished_deepslate': (72, 72, 74), 'polished_deepslate_stairs': (64, 64, 66), 'polished_deepslate_slab': (64, 64, 66), 'polished_deepslate_wall': (64, 64, 66), 'deepslate_tiles': (54, 54, 56), 'deepslate_tile_stairs': (54, 54, 56), 'polished_blackstone': (53, 48, 56), 'mud_bricks': (137, 104, 79), 'mud_brick_wall': (137, 104, 79), 'calcite': (223, 224, 220), 'blue_stained_glass': (60, 90, 190), 'beetroots': (150, 60, 50), 'sugar_cane': (130, 190, 90), 'oak_fence': (162, 130, 78), 'smoker': (90, 80, 70), 'cauldron': (60, 60, 65), 'grindstone': (140, 140, 140), 'fletching_table': (200, 180, 130), 'stonecutter': (120, 120, 120), 'brewing_stand': (120, 110, 90), 'smooth_sandstone_slab': (223, 214, 170), 'pumpkin': (200, 120, 30), 'carved_pumpkin': (200, 120, 30), 'melon': (110, 150, 40), 'oak_planks': (162, 130, 78), 'oak_sign': (162, 130, 78), 'smooth_stone': (160, 160, 160), 'ladder': (150, 110, 60), 'iron_door': (200, 200, 200), 'oak_door': (150, 120, 70), 'lily_pad': (32, 128, 48),
 }
 rs.COLORS.update(EXTRA_COLORS)
 

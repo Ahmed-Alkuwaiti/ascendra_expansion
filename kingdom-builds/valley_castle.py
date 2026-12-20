@@ -1173,6 +1173,243 @@ def centre_extras(w, site):
     return {}
 
 
+# ---------------------------------------------------------------- interiors: the keep's five floors and the chapel farms
+CARD = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}
+
+
+def _card(dx, dz):
+    if abs(dx) >= abs(dz):
+        return 'east' if dx > 0 else 'west'
+    return 'south' if dz > 0 else 'north'
+
+
+def keep_floors(w, site):
+    """The great drum becomes a five-storey keep joined by a spiral stair along its wall:
+    storage vault, smelting hall, enchanting library, brewery with a nether wart garden, and the royal bedchamber."""
+    WL = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
+    P = WL + 27
+    floors = [P + 14, P + 26, P + 38, P + 48]
+    cells = [(dx, dz) for dx in range(-15, 16) for dz in range(-15, 16) if math.hypot(dx, dz) <= 14.4]
+    for fy in floors:
+        for dx, dz in cells:
+            d = math.hypot(dx, dz)
+            w.set(CX + dx, fy, CZ + dz, 'polished_granite' if int(d) % 4 == 0 else 'dark_oak_planks')
+    # hanging lanterns under every ceiling
+    for top in floors + [P + 58]:
+        for k in range(8):
+            a = 2 * math.pi * (k + 0.5) / 8
+            x, z = CX + int(round(6 * math.cos(a))), CZ + int(round(6 * math.sin(a)))
+            w.set(x, top - 1, z, 'chain')
+            w.set(x, top - 2, z, 'lantern[hanging=true]')
+
+    def ring(r0, r1, y0, y1, name, gap=12, face_in=True):
+        for dx, dz in cells:
+            d = math.hypot(dx, dz)
+            if not (r0 < d <= r1):
+                continue
+            ang = math.degrees(math.atan2(dz, dx)) % 90
+            if min(ang, 90 - ang) < gap:
+                continue                                  # walkways on the four axes
+            f = _card(-dx, -dz) if face_in else _card(dx, dz)
+            for y in range(y0, y1 + 1):
+                w.set(CX + dx, y, CZ + dz, name.format(f=f))
+
+    # 0. storage vault (ground floor, the four doors open into it)
+    y0 = P + 1
+    ring(8.5, 9.5, y0, y0 + 2, 'chest[facing={f}]')
+    ring(5.5, 6.5, y0, y0 + 1, 'barrel[facing=up]', gap=15)
+    w.set(CX, y0, CZ, 'crafting_table')
+    w.set(CX + 1, y0, CZ, 'ender_chest[facing=east]')
+    w.set(CX - 1, y0, CZ, 'cartography_table')
+    # 1. smelting hall: 32 auto-smelters on four straight rows (input chest > hopper > furnace > hopper > output chest,
+    #    with a fuel chest and hopper feeding each furnace from behind)
+    y0 = P + 15
+    kinds = ('furnace', 'blast_furnace', 'smoker', 'furnace')
+    for side, (nx, nz) in enumerate(((0, -1), (0, 1), (-1, 0), (1, 0))):
+        inward = CARD[(-nx, -nz)]
+        for t in range(-5, 6):
+            if abs(t) <= 1:
+                continue
+            ax, az = (t, 8 * nz) if nx == 0 else (8 * nx, t)
+            x, z = CX + ax, CZ + az
+            w.set(x, y0, z, f'chest[facing={inward}]')
+            w.set(x, y0 + 1, z, 'hopper[facing=down]')
+            w.set(x, y0 + 2, z, f'{kinds[side]}[facing={inward}]')
+            w.set(x, y0 + 3, z, 'hopper[facing=down]')
+            w.set(x, y0 + 4, z, f'chest[facing={inward}]')
+            w.set(x + nx, y0 + 2, z + nz, f'hopper[facing={inward}]')
+            w.set(x + nx, y0 + 3, z + nz, f'chest[facing={inward}]')
+    for (dx, dz, name) in ((0, 0, 'crafting_table'), (2, 0, 'anvil[facing=north]'), (-2, 0, 'smithing_table'),
+                           (0, 2, 'grindstone[face=floor,facing=north]'), (0, -2, 'stonecutter[facing=north]')):
+        w.set(CX + dx, y0, CZ + dz, name)
+    # 2. enchanting library: a table ringed by 24 shelves (max level), bookcases round the wall, lecterns
+    y0 = P + 27
+    w.set(CX, y0, CZ, 'enchanting_table')
+    for dx in range(-2, 3):
+        for dz in range(-2, 3):
+            if max(abs(dx), abs(dz)) == 2 and not (dx == 0 or dz == 0):
+                w.set(CX + dx, y0, CZ + dz, 'bookshelf')
+                w.set(CX + dx, y0 + 1, CZ + dz, 'bookshelf')
+    ring(9.5, 10.5, y0, y0 + 4, 'bookshelf', gap=10)
+    ring(9.5, 10.5, y0 + 2, y0 + 2, 'chiseled_bookshelf[facing={f}]', gap=10)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        x, z = CX + int(round(6.5 * math.cos(a))), CZ + int(round(6.5 * math.sin(a)))
+        w.set(x, y0, z, f'lectern[facing={_card(CX - x, CZ - z)}]')
+    w.set(CX + 4, y0, CZ + 4, 'anvil[facing=north]')
+    # 3. brewery: eight brewing stations and a nether wart garden in soul sand planters
+    y0 = P + 39
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        x, z = CX + int(round(7 * math.cos(a))), CZ + int(round(7 * math.sin(a)))
+        w.set(x, y0, z, 'polished_diorite')
+        w.set(x, y0 + 1, z, 'brewing_stand')
+        tx, tz = CX + int(round(8 * math.cos(a + 0.2))), CZ + int(round(8 * math.sin(a + 0.2)))
+        w.set(tx, y0, tz, 'water_cauldron[level=3]')
+        cx2, cz2 = CX + int(round(8 * math.cos(a - 0.2))), CZ + int(round(8 * math.sin(a - 0.2)))
+        w.set(cx2, y0, cz2, f'chest[facing={_card(CX - cx2, CZ - cz2)}]')
+    ring(9.6, 10.5, y0, y0, 'polished_deepslate', gap=10)
+    for dx, dz in cells:
+        d = math.hypot(dx, dz)
+        ang = math.degrees(math.atan2(dz, dx)) % 90
+        if 9.6 < d <= 10.5 and min(ang, 90 - ang) >= 10:
+            w.set(CX + dx, y0 + 1, CZ + dz, 'soul_sand')
+            w.set(CX + dx, y0 + 2, CZ + dz, 'nether_wart[age=3]')
+    w.set(CX, y0, CZ, 'ender_chest[facing=north]')
+    # 4. royal bedchamber under the dome: a canopy bed, a real bed to set your spawn, wardrobes and carpet
+    y0 = P + 49
+    for dx, dz in cells:
+        if math.hypot(dx, dz) <= 9.5:
+            w.set(CX + dx, y0, CZ + dz, 'red_carpet')
+    for dx in range(-3, 4):
+        for dz in range(-4, 5):
+            x, z = CX + dx, CZ + dz
+            w.set(x, y0, z, 'dark_oak_planks')
+            w.set(x, y0 + 1, z, 'white_wool' if dz <= -3 else 'red_wool')
+            w.set(x, y0 + 2, z, 'white_carpet' if dz <= -3 and abs(dx) in (1, 2) else ('red_carpet' if dz > -2 else None))
+            if abs(dx) == 3 or abs(dz) == 4:
+                w.set(x, y0 + 7, z, 'red_wool')                  # canopy rim
+                w.set(x, y0 + 6, z, 'red_carpet' if (dx + dz) % 2 else None)
+            if abs(dx) == 3 and abs(dz) == 4:
+                for y in range(y0 + 1, y0 + 7):
+                    w.set(x, y, z, 'dark_oak_fence')
+                w.set(x, y0 + 8, z, 'lantern')
+    for dx in range(-2, 3):
+        w.set(CX + dx, y0 + 1, CZ - 5, 'dark_oak_planks')        # headboard
+        w.set(CX + dx, y0 + 2, CZ - 5, 'dark_oak_planks')
+        w.set(CX + dx, y0 + 3, CZ - 5, 'dark_oak_trapdoor[facing=south,half=bottom,open=false]')
+    w.set(CX + 6, y0, CZ - 1, 'red_bed[facing=north,part=head]')
+    w.set(CX + 6, y0, CZ, 'red_bed[facing=north,part=foot]')
+    for k in range(10):                                           # wardrobes along the wall
+        a = math.radians(200 + 14 * k)
+        x, z = CX + int(round(9.5 * math.cos(a))), CZ + int(round(9.5 * math.sin(a)))
+        for y in (y0, y0 + 1):
+            w.set(x, y, z, f'barrel[facing={_card(CX - x, CZ - z)}]')
+    w.set(CX - 6, y0, CZ + 2, 'ender_chest[facing=east]')
+    # the spiral stair along the wall, from the vault to the bedchamber (cuts its own stairwell through each floor)
+    top = floors[-1]
+    for y in range(P + 1, top + 1):
+        a0 = math.radians(20 + 15 * (y - P - 1))
+        for dx, dz in cells:
+            d = math.hypot(dx, dz)
+            if not 11.5 < d <= 14.4:
+                continue
+            a = math.atan2(dz, dx)
+            da = (a - a0) % (2 * math.pi)
+            if da < math.radians(15):
+                x, z = CX + dx, CZ + dz
+                f = _card(-math.sin(a), math.cos(a))
+                w.set(x, y, z, f'polished_deepslate_stairs[facing={f},half=bottom]')
+                for c in range(1, 5):
+                    if y + c <= top + 2:
+                        w.set(x, y + c, z, AIR)
+    return {}
+
+
+def chapel_farms(w, site):
+    """The four domed chapels round the keep become working buildings: a spawner XP farm, a sugar cane farm,
+    a sheep pen for wool, and an apiary."""
+    WL = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
+    T2 = WL + 18
+    out = {}
+    for a, use in ((45, 'xp'), (135, 'cane'), (225, 'wool'), (315, 'bees')):
+        cx = CX + int(round(26.5 * math.cos(math.radians(a))))
+        cz = CZ + int(round(26.5 * math.sin(math.radians(a))))
+        sx = 1 if cx > CX else -1
+        sz = 1 if cz > CZ else -1
+        inside = [(dx, dz) for dx in range(-4, 5) for dz in range(-4, 5) if math.hypot(dx, dz) <= 3.4]
+        out['chapel_' + use] = (cx, T2 + 10, cz)
+        if use != 'xp':                                    # a door facing the keep, and light so nothing spawns
+            for y in range(T2 + 1, T2 + 4):
+                w.set(cx - 4 * sx, y, cz, AIR)
+            w.set(cx, T2 + 8, cz, 'chain')
+            w.set(cx, T2 + 7, cz, 'lantern[hanging=true]')
+        if use == 'xp':
+            # dark spawner room: water from the back wall washes mobs into a trench along the front, which drains through
+            # a sign-capped hole into a 15-block drop to a killing booth; a stair climbs from the booth to the terrace
+            for y in range(T2 + 1, T2 + 10):
+                for dx in range(-5, 6):
+                    for dz in range(-5, 6):
+                        if 3.4 < math.hypot(dx, dz) <= 4.5 and w.get(cx + dx, y, cz + dz) == 'minecraft:' + GLASS:
+                            w.set(cx + dx, y, cz + dz, WALL)
+            w.set(cx, T2 + 3, cz, 'spawner')                 # zombie spawner (SpawnData written with the region file)
+            for dx, dz in inside:
+                if dx * sx == -3:
+                    w.set(cx + dx, T2 + 1, cz + dz, 'water')
+                if dx * sx == 3:
+                    w.set(cx + dx, T2, cz + dz, 'water' if abs(dz) == 3 or abs(dz) == 2 else AIR)
+            hx = cx + 3 * sx
+            w.set(hx, T2, cz, 'oak_sign[rotation=0]')
+            for y in range(WL + 3, T2):
+                w.set(hx, y, cz, AIR)
+            # killing booth: the mob lands in a 1x1 glass cell; hit its feet through the slab gap; drops go to a chest
+            w.set(hx, WL + 1, cz, 'hopper[facing=down]')
+            w.set(hx, WL, cz, 'chest[facing=east]')
+            for y in (WL + 2, WL + 3):
+                for (ddx, ddz) in ((0, 1), (0, -1), (-sx, 0)):
+                    w.set(hx + ddx, y, cz + ddz, 'glass')
+            w.set(hx + sx, WL + 2, cz, AIR)
+            w.set(hx + sx, WL + 3, cz, 'polished_deepslate_slab[type=bottom]')
+            for u in range(1, 4):
+                for v in (-1, 0, 1):
+                    w.set(hx + sx * u, WL + 1, cz + v, 'polished_deepslate')
+                    for y in range(WL + 2, WL + 5):
+                        if not (u == 1 and v == 0 and y <= WL + 3):
+                            w.set(hx + sx * u, y, cz + v, AIR)
+            w.set(hx + sx * 2, WL + 4, cz + 1, 'lantern')
+            f = 'east' if sx > 0 else 'west'
+            for k in range(1, 9):                           # stair up to the first-tier terrace
+                x = hx + sx * (3 + k)
+                for v in (-1, 0, 1):
+                    w.set(x, WL + 1 + k, cz + v, f'polished_deepslate_stairs[facing={f},half=bottom]')
+                    for y in range(WL + 2 + k, WL + 6 + k):
+                        w.set(x, y, cz + v, AIR)
+        elif use == 'cane':
+            for dx, dz in inside:
+                if dz % 3 == 0:
+                    w.set(cx + dx, T2, cz + dz, 'water')
+                else:
+                    w.set(cx + dx, T2, cz + dz, 'sand')
+                    for y in range(T2 + 1, T2 + 4):
+                        w.set(cx + dx, y, cz + dz, 'sugar_cane')
+        elif use == 'wool':
+            for dx, dz in inside:
+                w.set(cx + dx, T2, cz + dz, 'grass_block')
+                if 2.4 < math.hypot(dx, dz):
+                    w.set(cx + dx, T2 + 1, cz + dz, 'dark_oak_fence')
+            w.set(cx - 3 * sx, T2 + 1, cz, f"dark_oak_fence_gate[facing={'east' if sx < 0 else 'west'}]")
+            w.set(cx, T2 + 1, cz, 'hay_block')
+        elif use == 'bees':
+            for dx, dz in inside:
+                w.set(cx + dx, T2, cz + dz, 'grass_block')
+                w.set(cx + dx, T2 + 1, cz + dz, ('poppy', 'dandelion', 'cornflower', 'allium', 'oxeye_daisy')[(dx * 3 + dz) % 5])
+            for (dx, dz) in ((0, 2), (0, -2), (2, 0), (-2, 0)):
+                w.set(cx + dx, T2 + 1, cz + dz, f'beehive[facing={_card(dx, dz)}]')
+                w.set(cx + dx, T2 + 2, cz + dz, f'beehive[facing={_card(dx, dz)}]')
+            w.set(cx, T2 + 1, cz, 'campfire[lit=false]')
+    return out
+
+
 def facade_detail(w, site):
     """A builder's pass over every big flat face. Foundations and retaining walls get a blind arcade: projecting
     cream ribs, string courses, shadowed arches with lit slit windows. Walls get pilasters, sills, lintels,
@@ -1295,6 +1532,8 @@ def shape_pass(w, site):
                 adds[o] = f'red_sandstone_stairs[facing={wall_side},half=bottom]'   # stepped plinth
             elif up and dn and u % 6 == 0:
                 adds[o] = 'sandstone_wall' if is_red else 'red_sandstone_wall'      # rib
+            elif up and dn and u % 6 in (1, 4) and 3 <= y % 8 <= 5 and name == 'minecraft:' + WALL:
+                adds[o] = f'dark_oak_trapdoor[facing={FACING[(dx, dz)]},open=true]'  # shutters beside the windows
             elif up and dn and y % 8 == 0:
                 adds[o] = 'smooth_sandstone_slab[type=top]'                          # string course
     # arched heads over recessed windows: the empty face cell above a recessed pane gets an upside-down stair
@@ -1310,9 +1549,40 @@ def shape_pass(w, site):
     return len(adds)
 
 
+# the reference style (the user's kreml_1 schematic): white diorite walls, red brick, pink granite, dark deepslate
+# cornices and frames, tuff accents, blue glass.  Applied as a final remap so the whole generator keeps one
+# vocabulary; set THEME = 'mesa' to keep the red-sandstone look instead.
+THEME = 'kremlin'
+KREMLIN = {
+    'smooth_red_sandstone': 'polished_diorite', 'red_sandstone': 'bricks', 'cut_red_sandstone': 'polished_granite',
+    'chiseled_red_sandstone': 'chiseled_tuff_bricks', 'smooth_sandstone': 'polished_andesite', 'cut_sandstone': 'polished_deepslate',
+    'sandstone': 'tuff_bricks', 'sandstone_wall': 'diorite_wall', 'red_sandstone_wall': 'brick_wall',
+    'smooth_sandstone_stairs': 'polished_deepslate_stairs', 'red_sandstone_stairs': 'polished_granite_stairs',
+    'smooth_sandstone_slab': 'polished_deepslate_slab', 'terracotta': 'mud_bricks', 'orange_terracotta': 'polished_granite',
+    'brown_terracotta': 'mud_bricks', 'red_terracotta': 'deepslate_tiles', 'white_terracotta': 'calcite',
+    'orange_stained_glass': 'blue_stained_glass', 'granite': 'granite',
+}
+
+
+def restyle(w):
+    if THEME != 'kremlin':
+        return
+    for k, name in list(w.b.items()):
+        base, _, props = name.partition('[')
+        ns, key = base.split(':')
+        new = KREMLIN.get(key)
+        if new:
+            w.b[k] = f'{ns}:{new}' + ('[' + props if props else '')
+
+
 def weather(w, site):
     """Break up every big surface the way a builder would: walls mix several red stones, darker and more weathered
     near the ground; roofs, domes, trim and paving get their own small mixes."""
+    if THEME == 'kremlin':          # the reference builds use clean polished surfaces, so only a light foot grime
+        for (x, y, z), name in list(w.b.items()):
+            if name == 'minecraft:' + WALL and y - site.g(x, z) < 3 and _h(x, y, z, 7) < 0.35:
+                w.b[(x, y, z)] = 'minecraft:' + BAND
+        return
     mixes = {
         'minecraft:' + WALL: [(0.62, WALL), (0.78, 'red_sandstone'), (0.88, BAND), (0.95, 'orange_terracotta'), (1.0, 'granite')],
         'minecraft:' + BASE: [(0.45, BASE), (0.65, 'terracotta'), (0.8, 'brown_terracotta'), (0.92, 'granite'), (1.0, 'orange_terracotta')],
@@ -1755,6 +2025,8 @@ def palace(w, site):
     out.update(districts(w, site))
     out.update(centrepiece(w, site))
     out.update(centre_extras(w, site))
+    keep_floors(w, site)
+    out.update(chapel_farms(w, site))
     out['inner'] = (CX, inner_ring(w, site), CZ - 64)
     more_statues(w, site)
 
@@ -1785,6 +2057,7 @@ def compose(H, N, hx0, hz0, floor_cut=140):
     print('facade detail', facade_detail(w, site))
     print('shaped blocks added', shape_pass(w, site))
     weather(w, site)
+    restyle(w)
     terrain = realterrain.voxels(H, N, hx0, hz0, step_floor=floor_cut)
     terrain = {k: v for k, v in terrain.items() if k[1] < site.cut.get((k[0], k[2]), 10 ** 6)}
     terrain.update(w.b)
@@ -1832,3 +2105,17 @@ if __name__ == '__main__':
     b, lab = turn(gate_zoom, [])
     render(b, S + '/renders/valley_castle_gate_zoom.png', 'Sunhaven: the north gate up close', labels=lab, bg=sky, size=2600,
            subtitle='Stair cornices, stepped plinths, wall-post ribs, slab string courses, recessed arched windows, tiered towers')
+    # cutaway of the keep's floors and of the XP farm chapel
+    WLc = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
+    Pk = WLc + 27
+    keep = {k: v for k, v in w.b.items() if math.hypot(k[0] - CX, k[2] - CZ) <= 16.5 and k[2] <= CZ and Pk - 1 <= k[1] <= Pk + 58}
+    render(keep, S + '/renders/keep_cutaway.png', 'Sunhaven keep: five floors inside the great drum',
+           labels=[(CX - 17, Pk + 6, CZ, 'Storage vault', 330, 0), (CX - 17, Pk + 20, CZ, 'Smelting hall', 330, 0),
+                   (CX - 17, Pk + 32, CZ, 'Enchanting library', 330, 0), (CX - 17, Pk + 43, CZ, 'Brewery', 330, 0),
+                   (CX - 17, Pk + 53, CZ, 'Royal bedchamber', 330, 0)],
+           size=1500, subtitle='Cut open through the middle; a spiral stair climbs the wall through every floor')
+    for name, (x, y, z) in t.items():
+        if not name.startswith('chapel_'):
+            continue
+        cut = {k: v for k, v in w.b.items() if abs(k[0] - x) <= 16 and z - 6 <= k[2] <= z and WLc - 1 <= k[1] <= y + 6}
+        render(cut, S + f'/renders/{name}.png', 'Sunhaven: ' + name.replace('_', ' '), size=1000, subtitle='Cut open through the middle')
