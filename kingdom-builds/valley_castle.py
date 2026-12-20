@@ -1367,7 +1367,9 @@ def chapel_farms(w, site):
             w.set(cx, T2 + 2, cz + 1, 'spawner')             # zombie spawner in the side wall (SpawnData written with the region file)
             w.set(cx - 3 * sx, T2 + 1, cz, 'water')
             w.reserved.discard((cx - 3 * sx, T2 + 1, cz))
-            w.set(hx, T2, cz, 'oak_sign[rotation=0]')
+            # a wall sign (fixed to the block beyond the drop) holds the water back; a standing sign would need a
+            # block under it, which the drop doesn't have
+            w.set(hx, T2, cz, f"oak_wall_sign[facing={'west' if sx > 0 else 'east'}]")
             for y in range(WL + 2, T2):
                 w.keep_open(hx, y, cz)
             # killing booth: the mob lands in a 1x1 glass cell; hit its feet through the slab gap; drops go to a chest
@@ -1816,33 +1818,29 @@ def iron_farm(w, site, ix, iz):
         w.keep_open(ix, y, iz + S + 1)
         w.keep_open(ix, y, iz + S - 1)
     w.set(ix, lv + 4, iz + S + 1, 'lantern')
-    # collection room: floor lv, 9 barrels at lv+3 (eye height), hoppers at lv+4 pouring down into them
-    for x in range(ix - 1, ix + 2):
-        for z in range(iz - 1, iz + 2):
-            w.set(x, lv + 3, z, 'barrel')
-            w.set(x, lv + 4, z, 'hopper')
-            w.set(x, lv + 5, z, 'oak_sign')                 # signs hold the lava up...
-            w.set(x, lv + 6, z, 'lava')                     # ...the blade, level with the platform
-    for x in range(ix - 8, ix + 9):                         # the platform slab under the spawning floor
+    # the kill pit: a 2x2 hole in the platform (lv+6) under the water, capped with wall signs that hold the water
+    # back but let a golem drop through; lava at lv+5 held up by signs at lv+4 standing on hoppers (lv+3) that
+    # pour into barrels (lv+2) in the collection room below. The golem lands on the hoppers with its body in the
+    # lava; its iron drops at its feet, under the lava, into the hoppers.
+    pit = [(ix - 1, iz - 1), (ix, iz - 1), (ix - 1, iz), (ix, iz)]
+    for x in range(ix - 8, ix + 9):                         # the platform, solid from lv+3 to lv+6
         for z in range(iz - 8, iz + 9):
-            if max(abs(x - ix), abs(z - iz)) <= 1:
+            if (x, z) in pit:
                 continue
-            for y in (lv + 4, lv + 5, lv + 6):
+            for y in (lv + 3, lv + 4, lv + 5, lv + 6):
                 w.set(x, y, z, 'smooth_stone' if y == lv + 6 else WALL)
-    for x in range(ix - 2, ix + 3):                         # pit walls round the blade
-        for z in range(iz - 2, iz + 3):
-            if max(abs(x - ix), abs(z - iz)) == 2:
-                w.set(x, lv + 4, z, WALL)
-                w.set(x, lv + 5, z, WALL)
-    # water streams from the edge of the platform push every golem to the middle, where signs hold the water back
-    # and let the golem drop through into the lava blade
+    for (x, z) in pit:
+        face = 'east' if x == ix - 1 else 'west'            # fixed to the platform block on the outer side
+        w.set(x, lv + 2, z, 'barrel')
+        w.set(x, lv + 3, z, 'hopper[facing=down]')
+        w.set(x, lv + 4, z, 'oak_sign[rotation=0]')
+        w.set(x, lv + 5, z, 'lava')
+        w.set(x, lv + 6, z, f'oak_wall_sign[facing={face}]')
+    # water from the edge of the platform washes every golem to the middle, over the pit
     for x in range(ix - 7, ix + 8):
         for z in range(iz - 7, iz + 8):
-            r = max(abs(x - ix), abs(z - iz))
-            if r == 7:
+            if max(abs(x - ix), abs(z - iz)) == 7:
                 w.set(x, lv + 7, z, 'water')
-            elif r <= 1:
-                w.set(x, lv + 7, z, 'oak_sign[rotation=0]')
     # containment: glass from the platform to the pod floor; glass ceiling = the pod floor (golems need 3 blocks)
     for x in range(ix - 8, ix + 9):
         for z in range(iz - 8, iz + 9):

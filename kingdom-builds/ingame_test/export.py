@@ -100,9 +100,11 @@ def main(S):
         'pre': ['time set 12500'],                       # dusk: the villagers go to bed first, then wake up and panic
         'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz]]],
         'ticks': 36000, 'probe': ['villager', 'zombie', 'iron_golem'],
-        'diag': [f'execute as {vsel} run data get entity @s Brain.memories', 'time query daytime'],
+        'diag': [f'execute as {vsel} run data get entity @s Brain.memories', 'time query gametime', 'time query day',
+                 f'execute as {vsel} run data get entity @s SleepingY',
+                 f'execute if block {ix - 1} {lv + 5} {iz - 1} minecraft:lava', f'execute if block {ix} {lv + 6} {iz} minecraft:oak_wall_sign'],
         'checks': [
-            {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 3, iz + b] for a in (-1, 0, 1) for b in (-1, 0, 1)],
+            {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 2, iz + b] for a in (-1, 0) for b in (-1, 0)],
              'item': 'minecraft:iron_ingot', 'min': 1},
             {'what': 'villagers still alive', 'count': 'villager', 'area': [ix - 9, lv + 10, iz - 9, 18, 6, 18], 'min': 3},
             {'what': 'zombie still in its cell', 'count': 'zombie', 'area': [ix - 1, lv + 10, iz - 1, 2, 5, 2], 'min': 1},

@@ -54,7 +54,11 @@
   ],
   "diag": [
    "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s Brain.memories",
-   "time query daytime"
+   "time query gametime",
+   "time query day",
+   "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s SleepingY",
+   "execute if block 1130 212 -265 minecraft:lava",
+   "execute if block 1131 213 -264 minecraft:oak_wall_sign"
   ],
   "checks": [
    {
@@ -62,48 +66,23 @@
     "data_blocks": [
      [
       1130,
-      210,
+      209,
       -265
      ],
      [
       1130,
-      210,
+      209,
       -264
      ],
      [
-      1130,
-      210,
-      -263
-     ],
-     [
       1131,
-      210,
+      209,
       -265
      ],
      [
       1131,
-      210,
+      209,
       -264
-     ],
-     [
-      1131,
-      210,
-      -263
-     ],
-     [
-      1132,
-      210,
-      -265
-     ],
-     [
-      1132,
-      210,
-      -264
-     ],
-     [
-      1132,
-      210,
-      -263
      ]
     ],
     "item": "minecraft:iron_ingot",
