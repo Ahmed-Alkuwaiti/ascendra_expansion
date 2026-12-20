@@ -1,0 +1,188 @@
+"""Small voxel toolkit for the ATM11 builds: a block dict plus shapes, mock terrain helpers and a labelled renderer."""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
+import render_structure as rs  # noqa: E402  (colour table)
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+
+AIR = None
+EXTRA_COLORS = {
+    'smooth_basalt': (72, 72, 78), 'polished_blackstone_brick_wall': (48, 42, 48), 'farmland': (82, 52, 30),
+    'wheat': (196, 178, 72), 'carrots': (230, 140, 40), 'potatoes': (190, 160, 70), 'red_bed': (170, 30, 30),
+    'hopper': (70, 70, 74), 'spawner': (36, 50, 62), 'iron_block': (216, 216, 216), 'diamond_block': (98, 237, 228),
+    'emerald_block': (42, 203, 87), 'light_gray_terracotta': (135, 107, 98), 'brown_terracotta': (77, 51, 36),
+    'mud_bricks': (137, 103, 79), 'dark_oak_slab': (66, 43, 20), 'soul_fire': (60, 210, 230), 'fire': (255, 140, 30),
+    'ochre_froglight': (250, 236, 180), 'glowstone': (250, 205, 120), 'redstone_lamp': (230, 170, 100),
+    'stripped_crimson_stem': (137, 57, 90), 'crimson_planks': (101, 48, 70), 'black_stained_glass': (25, 25, 30),
+    'tinted_glass': (44, 38, 46), 'chiseled_tuff_bricks': (98, 100, 92), 'tuff_bricks': (98, 100, 92),
+    'polished_tuff': (98, 104, 98), 'cut_red_sandstone': (189, 101, 31), 'waxed_oxidized_copper': (82, 162, 132),
+    'oxidized_copper': (82, 162, 132), 'oak_leaves': (60, 120, 40), 'flowering_azalea_leaves': (100, 130, 60),
+    'cyan_stained_glass': (76, 127, 153), 'black_wool': (20, 21, 25), 'red_carpet': (160, 39, 34), 'hay_block': (166, 136, 38),
+}
+rs.COLORS.update(EXTRA_COLORS)
+
+
+class World:
+    def __init__(self):
+        self.b = {}
+
+    def set(self, x, y, z, name):
+        if name is None:
+            self.b.pop((x, y, z), None)
+        else:
+            self.b[(x, y, z)] = name if ':' in name else 'minecraft:' + name
+
+    def get(self, x, y, z):
+        return self.b.get((x, y, z))
+
+    def box(self, x0, y0, z0, x1, y1, z1, name):
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            for y in range(min(y0, y1), max(y0, y1) + 1):
+                for z in range(min(z0, z1), max(z0, z1) + 1):
+                    self.set(x, y, z, name)
+
+    def walls(self, x0, y0, z0, x1, y1, z1, name, floor=None, ceil=None, hollow=True):
+        """Four walls of a room; optional floor and ceiling; the inside is cleared."""
+        if hollow:
+            self.box(x0 + 1, y0 + 1, z0 + 1, x1 - 1, y1 - 1, z1 - 1, AIR)
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.set(x, y, z0, name)
+                self.set(x, y, z1, name)
+            for z in range(z0, z1 + 1):
+                self.set(x0, y, z, name)
+                self.set(x1, y, z, name)
+        if floor:
+            self.box(x0, y0, z0, x1, y0, z1, floor)
+        if ceil:
+            self.box(x0, y1, z0, x1, y1, z1, ceil)
+
+    def windows(self, x0, z0, x1, z1, y, glass, step=4, h=3):
+        """Tall windows punched every `step` blocks round a rectangle at height y."""
+        for x in range(x0 + 2, x1 - 1, step):
+            for dy in range(h):
+                self.set(x, y + dy, z0, glass)
+                self.set(x, y + dy, z1, glass)
+        for z in range(z0 + 2, z1 - 1, step):
+            for dy in range(h):
+                self.set(x0, y + dy, z, glass)
+                self.set(x1, y + dy, z, glass)
+
+    def battlements(self, x0, y, z0, x1, z1, name):
+        for x in range(x0, x1 + 1):
+            if (x - x0) % 2 == 0:
+                self.set(x, y, z0, name)
+                self.set(x, y, z1, name)
+        for z in range(z0, z1 + 1):
+            if (z - z0) % 2 == 0:
+                self.set(x0, y, z, name)
+                self.set(x1, y, z, name)
+
+    def gable_roof(self, x0, y, z0, x1, z1, name, along='x', trim=None):
+        """A steep pitched roof over a rectangle, ridge running along x (or z)."""
+        if along == 'x':
+            half = (z1 - z0) // 2
+            for k in range(half + 1):
+                for x in range(x0 - 1, x1 + 2):
+                    self.set(x, y + k, z0 + k, name)
+                    self.set(x, y + k, z1 - k, name)
+                for zz in range(z0 + k, z1 - k + 1):     # gable ends
+                    self.set(x0 - 1, y + k, zz, trim or name)
+                    self.set(x1 + 1, y + k, zz, trim or name)
+        else:
+            half = (x1 - x0) // 2
+            for k in range(half + 1):
+                for z in range(z0 - 1, z1 + 2):
+                    self.set(x0 + k, y + k, z, name)
+                    self.set(x1 - k, y + k, z, name)
+                for xx in range(x0 + k, x1 - k + 1):
+                    self.set(xx, y + k, z0 - 1, trim or name)
+                    self.set(xx, y + k, z1 + 1, trim or name)
+
+    def tower(self, cx, cz, y0, y1, r, wall, roof, tip=None, glass=None, crown=None):
+        """Round tower with a steep cone roof."""
+        for y in range(y0, y1 + 1):
+            for x in range(cx - r, cx + r + 1):
+                for z in range(cz - r, cz + r + 1):
+                    d = math.hypot(x - cx, z - cz)
+                    if d <= r + 0.5:
+                        self.set(x, y, z, wall if d > r - 0.6 else AIR)
+        if glass:
+            for y in range(y0 + 4, y1 - 2, 6):
+                for dy in range(3):
+                    self.set(cx + r, y + dy, cz, glass)
+                    self.set(cx, y + dy, cz + r, glass)
+                    self.set(cx - r, y + dy, cz, glass)
+                    self.set(cx, y + dy, cz - r, glass)
+        if crown:
+            for x in range(cx - r - 1, cx + r + 2):
+                for z in range(cz - r - 1, cz + r + 2):
+                    if r + 0.5 < math.hypot(x - cx, z - cz) <= r + 1.5 and (x + z) % 2 == 0:
+                        self.set(x, y1 + 1, z, crown)
+        rr = r + 1
+        y = y1 + 1
+        while rr >= 0:
+            for _ in range(2):
+                for x in range(cx - rr, cx + rr + 1):
+                    for z in range(cz - rr, cz + rr + 1):
+                        if rr - 0.6 < math.hypot(x - cx, z - cz) <= rr + 0.5 or rr == 0:
+                            self.set(x, y, z, roof)
+                y += 1
+            rr -= 1
+        if tip:
+            for k in range(3):
+                self.set(cx, y + k, cz, tip)
+        return y
+
+    def dome(self, cx, y0, cz, r, name, ring=None):
+        for x in range(cx - r, cx + r + 1):
+            for z in range(cz - r, cz + r + 1):
+                for y in range(y0, y0 + r + 1):
+                    d = math.sqrt((x - cx) ** 2 + (z - cz) ** 2 + (y - y0) ** 2)
+                    if r - 1.0 < d <= r + 0.3:
+                        self.set(x, y, z, name)
+        if ring:
+            for x in range(cx - r, cx + r + 1):
+                for z in range(cz - r, cz + r + 1):
+                    if r - 0.6 < math.hypot(x - cx, z - cz) <= r + 0.5:
+                        self.set(x, y0, z, ring)
+
+    def cut(self, cut_z):
+        return {k: v for k, v in self.b.items() if k[2] <= cut_z}
+
+
+def render(blocks, out, title, labels=(), size=1700, bg=((18, 18, 26), (58, 52, 70)), subtitle=None):
+    """Isometric render (the Aurelia previews' painter) plus labelled callouts at block positions."""
+    x0 = min(k[0] for k in blocks); y0 = min(k[1] for k in blocks); z0 = min(k[2] for k in blocks)
+    shifted = {(x - x0, y - y0, z - z0): v for (x, y, z), v in blocks.items()}
+    W = max(k[0] for k in shifted) + 1; H = max(k[1] for k in shifted) + 1; L = max(k[2] for k in shifted) + 1
+    img = rs.draw(shifted, [], W, H, L, None, title=None, size=size, bg=bg, dots=False)
+    scale = size / (W + L) / 1.05
+    sx, sy = scale * math.cos(math.radians(30)), scale * 0.5
+    ox, oy = L * sx + 20, 40 + H * scale
+
+    def proj(x, y, z):
+        return (ox + (x - x0 - (z - z0)) * sx, oy + (x - x0 + z - z0) * sy - (y - y0) * scale)
+
+    d = ImageDraw.Draw(img)
+    try:
+        ft = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 34)
+        fs = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 20)
+        fl = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 19)
+    except OSError:
+        ft = fs = fl = ImageFont.load_default()
+    d.text((22, 16), title, fill=(255, 214, 150), font=ft)
+    if subtitle:
+        d.text((24, 60), subtitle, fill=(215, 210, 225), font=fs)
+    for (x, y, z, text, dx, dy) in labels:
+        px, py = proj(x + 0.5, y + 1, z + 0.5)
+        tx, ty = px + dx, py + dy
+        d.line([(px, py), (tx, ty)], fill=(255, 230, 170), width=2)
+        d.ellipse([px - 4, py - 4, px + 4, py + 4], fill=(255, 230, 170))
+        bb = d.textbbox((tx, ty), text, font=fl)
+        d.rectangle([bb[0] - 6, bb[1] - 4, bb[2] + 6, bb[3] + 4], fill=(20, 18, 28), outline=(255, 214, 150))
+        d.text((tx, ty), text, fill=(255, 236, 200), font=fl)
+    img.save(out)
+    print('wrote', out, len(blocks), 'blocks')
