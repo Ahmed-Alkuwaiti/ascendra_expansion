@@ -45,6 +45,7 @@ class World:
     def __init__(self):
         self.b = {}
         self.carved = set()
+        self.reserved = set()                      # cells that must end up empty, whatever later passes add
 
     def set(self, x, y, z, name):
         if y > 319:                                # above the build limit: never written
@@ -56,6 +57,10 @@ class World:
         else:
             self.b[(x, y, z)] = name if ':' in name else 'minecraft:' + name
             self.carved.discard((x, y, z))
+
+    def keep_open(self, x, y, z):
+        self.set(x, y, z, None)
+        self.reserved.add((x, y, z))
 
     def get(self, x, y, z):
         return self.b.get((x, y, z))

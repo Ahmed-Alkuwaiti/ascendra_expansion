@@ -630,7 +630,7 @@ def gate(w, site, cx, cz, normal):
                     w.set(x, y, z, GOLD if (u == 0 and y >= G + 26) else (ACCENT if (u + y) % 3 == 0 else TRIM))
     for v in range(-6, 7, 3):                                            # lanterns hanging in the passage
         x, z = at(0, v)
-        w.set(x, G + 25, z, 'chain')
+        w.set(x, G + 25, z, 'iron_chain')
         w.set(x, G + 24, z, 'lantern')
     for u in range(-7, 8):                                               # paved road through
         for v in range(-12, 13):
@@ -1151,8 +1151,8 @@ def centre_extras(w, site):
         for k in range(n):
             ang = 2 * math.pi * k / n
             x, z = CX + int(round((r + 1) * math.cos(ang))), CZ + int(round((r + 1) * math.sin(ang)))
-            if w.get(x, top, z) is not None or _h(x, top, z) < 0.35:
-                continue
+            if w.get(x, top, z) is not None or _h(x, top, z) < 0.35 or abs(x - CX) <= 7 or abs(z - CZ) <= 7:
+                continue                                  # (never over the grand stairs on the axes)
             length = 2 + int(_h(x, 0, z, 1) * 5)
             for dy in range(length):
                 if w.get(x, top - dy, z) is None:
@@ -1199,7 +1199,7 @@ def keep_floors(w, site):
         for k in range(12):
             a = 2 * math.pi * (k + 0.5) / 12
             x, z = CX + int(round(10 * math.cos(a))), CZ + int(round(10 * math.sin(a)))
-            w.set(x, top - 1, z, 'chain')
+            w.set(x, top - 1, z, 'iron_chain')
             w.set(x, top - 2, z, 'lantern[hanging=true]')
 
     def ring(r0, r1, y0, y1, name, gap=12, face_in=True):
@@ -1343,8 +1343,9 @@ def chapel_farms(w, site):
         out['chapel_' + use] = (cx, T2 + 10, cz)
         if use != 'xp':                                    # a door facing the keep, and light so nothing spawns
             for y in range(T2 + 1, T2 + 4):
-                w.set(cx - 4 * sx, y, cz, AIR)
-            w.set(cx, T2 + 8, cz, 'chain')
+                w.keep_open(cx - 4 * sx, y, cz)
+                w.keep_open(cx - 5 * sx, y, cz)
+            w.set(cx, T2 + 8, cz, 'iron_chain')
             w.set(cx, T2 + 7, cz, 'lantern[hanging=true]')
         if use == 'xp':
             # dark spawner room: water from the back wall washes mobs into a trench along the front, which drains through
@@ -1363,21 +1364,21 @@ def chapel_farms(w, site):
             hx = cx + 3 * sx
             w.set(hx, T2, cz, 'oak_sign[rotation=0]')
             for y in range(WL + 3, T2):
-                w.set(hx, y, cz, AIR)
+                w.keep_open(hx, y, cz)
             # killing booth: the mob lands in a 1x1 glass cell; hit its feet through the slab gap; drops go to a chest
             w.set(hx, WL + 1, cz, 'hopper[facing=down]')
             w.set(hx, WL, cz, 'chest[facing=east]')
             for y in (WL + 2, WL + 3):
                 for (ddx, ddz) in ((0, 1), (0, -1), (-sx, 0)):
                     w.set(hx + ddx, y, cz + ddz, 'glass')
-            w.set(hx + sx, WL + 2, cz, AIR)
+            w.keep_open(hx + sx, WL + 2, cz)
             w.set(hx + sx, WL + 3, cz, 'polished_deepslate_slab[type=bottom]')
             for u in range(1, 4):
                 for v in (-1, 0, 1):
                     w.set(hx + sx * u, WL + 1, cz + v, 'polished_deepslate')
                     for y in range(WL + 2, WL + 5):
                         if not (u == 1 and v == 0 and y <= WL + 3):
-                            w.set(hx + sx * u, y, cz + v, AIR)
+                            w.keep_open(hx + sx * u, y, cz + v)
             w.set(hx + sx * 2, WL + 4, cz + 1, 'lantern')
             f = 'east' if sx > 0 else 'west'
             for k in range(1, 9):                           # stair up to the first-tier terrace
@@ -1385,15 +1386,17 @@ def chapel_farms(w, site):
                 for v in (-1, 0, 1):
                     w.set(x, WL + 1 + k, cz + v, f'polished_deepslate_stairs[facing={f},half=bottom]')
                     for y in range(WL + 2 + k, WL + 6 + k):
-                        w.set(x, y, cz + v, AIR)
+                        w.keep_open(x, y, cz + v)
         elif use == 'cane':
+            cells = set(inside)
             for dx, dz in inside:
                 if dz % 3 == 0:
                     w.set(cx + dx, T2, cz + dz, 'water')
                 else:
                     w.set(cx + dx, T2, cz + dz, 'sand')
+                    wet = any((dx, dz + k) in cells and (dz + k) % 3 == 0 for k in (-1, 1))
                     for y in range(T2 + 1, T2 + 4):
-                        w.set(cx + dx, y, cz + dz, 'sugar_cane')
+                        w.set(cx + dx, y, cz + dz, 'sugar_cane' if wet else None)
         elif use == 'wool':
             for dx, dz in inside:
                 w.set(cx + dx, T2, cz + dz, 'grass_block')
@@ -1528,15 +1531,19 @@ def shape_pass(w, site):
             u = z if dx else x
             is_red = name in red
             below = (o[0], y - 1, o[2])
-            if not up and dn and dn2:                                   # cornice
+            below2 = (o[0], y - 2, o[2])
+            # nothing may go where a player could be standing: ornament only hangs over at least 2 empty cells
+            hanging = not (below in b or below in adds or terrain(*below) or below2 in b or below2 in adds or terrain(*below2))
+            tall = (x, y + 1, z) in b and (x, y + 2, z) in b and (x, y + 3, z) in b
+            if not up and dn and dn2 and hanging:                       # cornice
                 adds[o] = f'smooth_sandstone_stairs[facing={wall_side},half=top]'
-            elif dn and (below in b or terrain(*below)) and not (below in adds):
-                adds[o] = f'red_sandstone_stairs[facing={wall_side},half=bottom]'   # stepped plinth
-            elif up and dn and u % 6 == 0:
+            elif dn and tall and (below in b or terrain(*below)) and not (below in adds):
+                adds[o] = f'red_sandstone_stairs[facing={wall_side},half=bottom]'   # stepped plinth at the foot of a tall wall
+            elif up and dn and hanging and u % 6 == 0:
                 adds[o] = 'sandstone_wall' if is_red else 'red_sandstone_wall'      # rib
-            elif up and dn and u % 6 in (1, 4) and 3 <= y % 8 <= 5 and name == 'minecraft:' + WALL:
+            elif up and dn and hanging and u % 6 in (1, 4) and 3 <= y % 8 <= 5 and name == 'minecraft:' + WALL:
                 adds[o] = f'dark_oak_trapdoor[facing={FACING[(dx, dz)]},open=true]'  # shutters beside the windows
-            elif up and dn and y % 8 == 0:
+            elif up and dn and hanging and y % 8 == 0:
                 adds[o] = 'smooth_sandstone_slab[type=top]'                          # string course
     # arched heads over recessed windows: the empty face cell above a recessed pane gets an upside-down stair
     for (x, y, z), name in list(b.items()):
@@ -1663,7 +1670,14 @@ def aqueduct(w, site, a, b):
     n = int(max(abs(xb - xa), abs(zb - za)))
     ux, uz = (xb - xa) / n, (zb - za) / n
     px, pz = -uz, ux
+    stop = n                                     # stop short of the farm districts and the palace's moat
     for i in range(n + 1):
+        cx, cz = xa + ux * i, za + uz * i
+        if any(in_district(int(round(cx + px * s_)), int(round(cz + pz * s_)), 4) or
+               math.hypot(cx + px * s_ - CX, cz + pz * s_ - CZ) < 76 for s_ in (-3, 0, 3)):
+            stop = i - 1
+            break
+    for i in range(stop + 1):
         cx, cz = xa + ux * i, za + uz * i
         deck = int(round(ya + (yb - ya) * i / n))
         mid = deck - 10
@@ -1696,11 +1710,17 @@ def aqueduct(w, site, a, b):
                 w.set(x, deck, z, TRIM)
                 w.set(x, deck + 1, z, TRIM if abs(s) == 2 else AIR)
             site.clear(x, z, g + 1)
-    for s in (-1, 0, 1):                                 # the waterfall at the end
-        x, z = int(round(xb + px * s)), int(round(zb + pz * s))
-        for y in range(yb - 30, yb):
-            if w.get(x, y, z) is None:
-                w.set(x, y, z, 'water')
+    # cap the channel so the water stays in it, with a gold finial on the end pier
+    deck = int(round(ya + (yb - ya) * stop / n))
+    ex, ez = xa + ux * (stop + 1), za + uz * (stop + 1)
+    for s in range(-3, 4):
+        x, z = int(round(ex + px * s)), int(round(ez + pz * s))
+        for y in range(site.g(x, z) - 1, deck + 2):
+            w.set(x, y, z, TRIM2 if abs(s) == 3 else WALL)
+        site.clear(x, z, site.g(x, z) + 1)
+    x, z = int(round(ex)), int(round(ez))
+    w.set(x, deck + 2, z, GOLD)
+    w.set(x, deck + 3, z, 'lantern')
 
 
 def outer_wall(w, site, gates):
@@ -1787,7 +1807,9 @@ def iron_farm(w, site, ix, iz):
                 w.set(x, y, z, TRIM2 if pil else (GLASS if win else (BAND if (y - lv) % 6 == 0 else WALL)))
             w.set(x, top + 1, z, 'sandstone_wall' if (x + z) % 2 else TRIM2)
     for y in (lv + 1, lv + 2):                              # door
-        w.set(ix, y, iz + S, AIR)
+        w.keep_open(ix, y, iz + S)
+        w.keep_open(ix, y, iz + S + 1)
+        w.keep_open(ix, y, iz + S - 1)
     w.set(ix, lv + 4, iz + S + 1, 'lantern')
     # collection room: floor lv, 9 barrels at lv+3 (eye height), hoppers at lv+4 pouring down into them
     for x in range(ix - 1, ix + 2):
@@ -1882,16 +1904,18 @@ def trading_hall(w, site, tx, tz):
             w.set(x, lv + 4, z, TRIM)
             w.set(x, lv + 1, z + face, 'smooth_sandstone_slab')
             k += 1
-    for (x, z) in ((tx, z0), (tx, z1)):                     # doors at both ends
+    for (x, z, o) in ((x0, tz, -1), (x1, tz, 1)):          # doors at both short ends, onto the centre aisle
         for y in (lv + 1, lv + 2, lv + 3):
-            w.set(x, y, z, AIR)
-        w.set(x, lv + 4, z + (-1 if z == z0 else 1), 'lantern')
+            for zz in (z - 1, z, z + 1):
+                for xx in (x - o, x, x + o):
+                    w.keep_open(xx, y, zz)
+        w.set(x + o, lv + 4, z, 'lantern')
     mansard(w, x0, z0, x1, z1, lv + h + 1, steep=2)
     drum(w, tx, tz, lv + h + 5, lv + h + 7, 3)
     dome(w, tx, lv + h + 8, tz, 3)
     for y in range(lv + 1, lv + 4):                         # a bell in the yard (villagers gather to it)
-        w.set(tx + 13 - 1, y, tz, TRIM2)
-    w.set(tx + 12, lv + 4, tz, 'bell')
+        w.set(tx + 3, y, tz + 11, TRIM2)
+    w.set(tx + 3, lv + 4, tz + 11, 'bell[attachment=floor,facing=north]')
     return lv + h + 12
 
 
@@ -1911,7 +1935,7 @@ def crop_fields(w, site, fx, fz):
                     w.set(x, lv, z, 'water')
                     w.set(x, lv + 1, z, 'lily_pad')
                 else:
-                    w.set(x, lv, z, 'farmland')
+                    w.set(x, lv, z, 'farmland[moisture=7]')
                     w.set(x, lv + 1, z, crops[i])
         sx, sz = cx + (3 if ox < 0 else -3), cz + (3 if oz < 0 else -3)  # a scarecrow in each field
         w.set(sx, lv + 1, sz, 'oak_fence')
@@ -1976,6 +2000,67 @@ def barns(w, site, bx, bz):
     return lv + 14
 
 
+def column_top(w, site, x, z, below=319):
+    for y in range(below, site.g(x, z), -1):
+        n = w.b.get((x, y, z))
+        if n and not any(k in n for k in ('lantern', 'wall', 'fence', 'leaves', 'vine', 'carpet', 'flower', 'grass', 'air')):
+            return y
+    return site.g(x, z)
+
+
+def crops_ramp(w, site):
+    """The crop yard's ledge stands ~9 above the street that runs past its north-west
+    corner. A 3-wide ramp cut eastwards into the ledge joins them."""
+    x0, z0 = CX + 55, CZ + 43          # street foot of the ramp (feet at 184)
+    for i in range(10):
+        x, feet = x0 + i, 184 + i
+        for dz in (-1, 0, 1):
+            z = z0 + dz
+            for y in range(feet - 6, feet - 1):
+                if (x, y, z) not in w.b:
+                    w.set(x, y, z, 'cut_sandstone')
+            w.set(x, feet - 1, z, 'smooth_sandstone_stairs[facing=east,half=bottom]')
+            for y in range(feet, feet + 4):
+                w.keep_open(x, y, z)
+        for dz in (-2, 2):                 # low parapet wall either side
+            w.set(x, feet, z0 + dz, 'sandstone_wall')
+    w.set(x0 + 4, 189, z0 - 2, 'lantern')
+    w.set(x0 + 4, 189, z0 + 2, 'lantern')
+
+
+def district_stairs(w, site):
+    """A 5-wide stairway out of the middle of each side of every farm yard, climbing or descending one block per block
+    until it meets the street or ground outside, so every yard can be walked into."""
+    h = DISTRICT_HALF
+    for (cx, cz, kind) in DISTRICTS:
+        lv = site.median(cx - h, cz - h, cx + h, cz + h)
+        for (nx, nz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ax, az = abs(nz), abs(nx)
+            y = lv
+            for t in range(h + 1, h + 60):
+                x0, z0 = cx + nx * t, cz + nz * t
+                if not (RX0 + WALL_T + 1 <= x0 <= RX1 - WALL_T - 1 and RZ0 + WALL_T + 1 <= z0 <= RZ1 - WALL_T - 1):
+                    break
+                ground = column_top(w, site, x0, z0, y + 25)
+                if ground == y:
+                    break                                   # met the street
+                y += 1 if ground > y else -1
+                for u in range(-2, 3):
+                    x, z = x0 + ax * u, z0 + az * u
+                    foundation(w, site, x, z, y)
+                    w.set(x, y, z, TRIM if abs(u) == 2 else BAND)
+                    for yy in range(y + 1, y + 5):
+                        if abs(u) < 2:
+                            w.keep_open(x, yy, z)
+                        else:
+                            w.set(x, yy, z, AIR)
+                    site.clear(x, z, y + 1)
+                    if abs(u) == 2:
+                        w.set(x, y + 1, z, 'sandstone_wall')
+                        if t % 4 == 0:
+                            w.set(x, y + 2, z, 'lantern')
+
+
 def districts(w, site):
     out = {}
     for (dx, dz, kind) in DISTRICTS:
@@ -2013,7 +2098,7 @@ def well(w, cx, cz, lv):
         for z in range(cz - 2, cz + 3):
             w.set(x, lv + 5, z, ROOF if max(abs(x - cx), abs(z - cz)) == 2 else ROOF2)
     w.set(cx, lv + 6, cz, GOLD)
-    w.set(cx, lv + 4, cz, 'chain')
+    w.set(cx, lv + 4, cz, 'iron_chain')
     w.set(cx, lv + 3, cz, 'lantern')
 
 
@@ -2036,9 +2121,6 @@ def palace(w, site):
     out.update(districts(w, site))
     out.update(centrepiece(w, site))
     out.update(centre_extras(w, site))
-    keep_floors(w, site)
-    out.update(chapel_farms(w, site))
-    # the palace's own outer tier now stands where the inner ring wall was
     more_statues(w, site)
 
     def skip_out(x, z, m=0):                          # the outer town: between the great wall and the outer wall
@@ -2055,13 +2137,78 @@ def palace(w, site):
         a = (x + ux * 12, min(site.sg(x, z) + WALL_H, 292), z + uz * 12)
         b = (CX - ux * 50, WL + 24, CZ - uz * 50)
         aqueduct(w, site, (int(a[0]), int(a[1]), int(a[2])), (int(b[0]), int(b[1]), int(b[2])))
-    out['aqueduct'] = (int(CX - 0.7 * 70), WL + 22, int(CZ - 0.7 * 70))
+    out['aqueduct'] = (int(CX - 0.7 * 110), WL + 30, int(CZ - 0.7 * 110))
+    district_stairs(w, site)
+    crops_ramp(w, site)
+    keep_floors(w, site)                       # interiors and farms last, so nothing built later can overwrite them
+    out.update(chapel_farms(w, site))
     out['corner'] = (RX1, corner_tops[(RX1, RZ0)], RZ0)
     return out
 
 
 # ---------------------------------------------------------------- terrain fit and rendering
-def compose(H, N, hx0, hz0, floor_cut=140):
+def light_pass(allv, w, site):
+    """Light every roofed floor a mob could spawn on (block light 0), except the XP farm's dark room.
+    Rooms a player can walk into get real lanterns against a wall; sealed hollows inside walls and
+    roofs get the invisible light block. Repeats until nothing is dark."""
+    from checks import Grid
+    WLc = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
+    T2c = WLc + 18
+    xp = (CX + 30, CZ + 30)
+
+    def in_xp(x, y, z):
+        return abs(x - xp[0]) <= 4 and abs(z - xp[1]) <= 4 and T2c - 1 <= y <= T2c + 10
+
+    box = (RX0 - 40, 140, RZ0 - 40, RX1 + 40, 319, RZ1 + 40)
+    sx, sz = CX, RZ0 - 20
+    sy = max(y for (x, y, z) in allv if x == sx and z == sz) + 1
+    placed = {'lantern': 0, 'light': 0}
+    for it in range(8):
+        g = Grid(allv, box)
+        dark = g.dark_spawn_spots(in_xp)
+        print(f'  light pass {it}: {len(dark)} dark spots')
+        if not dark:
+            break
+        seen = g.reachable((sx, sy, sz)) if it == 0 else seen
+        P = g.passable
+        cells = {}
+        reach_r, seal_r = 9, 6
+
+        def covered(x, y, z, r):
+            for cx in range((x - r) // 8, (x + r) // 8 + 1):
+                for cz in range((z - r) // 8, (z + r) // 8 + 1):
+                    for (px, py, pz) in cells.get((cx, cz), ()):
+                        if abs(px - x) + abs(py - y) + abs(pz - z) <= r:
+                            return True
+            return False
+
+        for (x, y, z) in sorted(dark, key=lambda c: (c[1], c[0], c[2])):
+            i, j, k = x - g.x0, y - g.y0, z - g.z0
+            walk = 0 <= i < g.shape[0] and bool(seen[i, j, k]) if it == 0 else bool(seen[i, j, k])
+            if covered(x, y, z, reach_r if walk else seal_r):
+                continue
+            here = allv.get((x, y, z))
+            wet = here is not None and 'water' in here
+            name = 'minecraft:light[level=15,waterlogged=%s]' % ('true' if wet else 'false')
+            if walk and not wet and (x, y, z) not in w.reserved:
+                for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    ni, nk, oi, ok_ = i + dx, k + dz, i - dx, k - dz
+                    if not (0 < ni < g.shape[0] - 1 and 0 < nk < g.shape[2] - 1 and 0 < oi < g.shape[0] - 1 and 0 < ok_ < g.shape[2] - 1):
+                        continue
+                    side = [P[i + dz, j, k + dx], P[i - dz, j, k - dx]]
+                    if not P[ni, j, nk] and not P[ni, j + 1, nk] and P[oi, j, ok_] and P[oi, j + 1, ok_] and all(side):
+                        name = 'minecraft:lantern[hanging=false]'
+                        break
+            allv[(x, y, z)] = name
+            w.b[(x, y, z)] = name
+            w.carved.discard((x, y, z))
+            placed['lantern' if 'lantern' in name else 'light'] += 1
+            cells.setdefault((x // 8, z // 8), []).append((x, y, z))
+    print('  lights placed', placed)
+    return placed
+
+
+def compose(H, N, hx0, hz0, floor_cut=140, light=True):
     site = Site(H, hx0, hz0)
     w = World()
     tops = palace(w, site)
@@ -2069,9 +2216,14 @@ def compose(H, N, hx0, hz0, floor_cut=140):
     print('shaped blocks added', shape_pass(w, site))
     weather(w, site)
     restyle(w)
+    for c in w.reserved:                      # doors, shafts, booths and stairwells stay open
+        w.b.pop(c, None)
+        w.carved.add(c)
     terrain = realterrain.voxels(H, N, hx0, hz0, step_floor=floor_cut)
-    terrain = {k: v for k, v in terrain.items() if k[1] < site.cut.get((k[0], k[2]), 10 ** 6)}
+    terrain = {k: v for k, v in terrain.items() if k[1] < site.cut.get((k[0], k[2]), 10 ** 6) and k not in w.carved}
     terrain.update(w.b)
+    if light:
+        light_pass(terrain, w, site)
     return terrain, w, site, tops
 
 

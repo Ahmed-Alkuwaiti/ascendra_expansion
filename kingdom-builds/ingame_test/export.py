@@ -97,7 +97,7 @@ def main(S):
     tests.append({
         'name': 'iron_farm', 'box': [ix - 14, lv - 3, iz - 14, ix + 14, lv + 30, iz + 14],
         'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 11, iz]]],
-        'ticks': 36000,
+        'ticks': 36000, 'probe': ['villager', 'zombie', 'iron_golem'],
         'checks': [
             {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 3, iz + b] for a in (-1, 0, 1) for b in (-1, 0, 1)],
              'item': 'minecraft:iron_ingot', 'min': 1},
@@ -115,7 +115,7 @@ def main(S):
     tests.append({
         'name': 'xp_farm', 'box': [cx - 6, WL - 2, cz - 7, hx + 14, T2 + 14, cz + 7],
         'summon': [['zombie', p] for p in zombies],
-        'ticks': 1200,
+        'ticks': 1200, 'probe': ['zombie'],
         'checks': [
             {'what': 'spawner is set to zombies', 'data_get': [cx, T2 + 2, cz, 'SpawnData']},
             {'what': 'zombies washed into the killing booth', 'count': 'zombie', 'area': [hx, WL + 2, cz, 0, 2, 0], 'min': 3},
@@ -143,7 +143,8 @@ def main(S):
     # --- sugar cane chapel (135 degrees)
     ccx = CX + int(round(43 * math.cos(math.radians(135))))
     ccz = CZ + int(round(43 * math.sin(math.radians(135))))
-    cane = [[ccx + dx, T2 + 1, ccz + dz] for dx, dz in inside if dz % 3]
+    cset = set(inside)
+    cane = [[ccx + dx, T2 + 1, ccz + dz] for dx, dz in inside if dz % 3 and any((dx, dz + k) in cset and (dz + k) % 3 == 0 for k in (-1, 1))]
     tests.append({
         'name': 'cane_chapel', 'box': [ccx - 6, T2 - 3, ccz - 6, ccx + 6, T2 + 14, ccz + 6],
         'ticks': 2400,

@@ -110,8 +110,21 @@ for t in plan:
         run(f'item replace block {x} {y} {z} container.0 with {item} {count}')
     for kind, (x, y, z) in t.get('summon', []):
         run(f'summon minecraft:{kind} {x + 0.5} {y} {z + 0.5} {{PersistenceRequired:1b}}')
-    send(f'tick sprint {t["ticks"]}')
-    wait_for(r'[Ss]print (completed|finished)', 1800)
+    def probe(when):
+        for kind in t.get('probe', []):
+            area = [x0, y0, z0, x1 - x0, y1 - y0, z1 - z0]
+            out = ' '.join(run(f'execute if entity {sel(kind, area)}'))
+            m = re.search(r'count: (\d+)', out)
+            where = run(f'execute as {sel(kind, area)} run data get entity @s Pos')
+            print(f'  probe {when}: {m.group(1) if m else 0} {kind}', '; '.join(re.sub(r'.*entity data: ', '', l) for l in where[:6]))
+    probe('after setup')
+    left = t['ticks']
+    while left > 0:
+        step = min(left, 6000)
+        send(f'tick sprint {step}')
+        wait_for(r'[Ss]print (completed|finished)', 1800)
+        left -= step
+        probe(f'{t["ticks"] - left} ticks')
     for c in t['checks']:
         what = c['what']
         if 'data_blocks' in c:

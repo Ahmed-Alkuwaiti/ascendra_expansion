@@ -6,6 +6,8 @@ report = json.load(open(sys.argv[1]))
 states = json.load(open(sys.argv[2]))
 bad = []
 for s in states:
+    if not s.startswith('minecraft:'):
+        continue                     # blocks from the world's own mods (its terrain), not placed by the build
     base, _, props = s.partition('[')
     if base not in report:
         bad.append(f'{s}: no such block')
