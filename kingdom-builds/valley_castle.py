@@ -343,7 +343,7 @@ def viaduct(w, site, a, b, width=5):
                 pinnacle(w, x, deck + 1, z, 2)
 
 
-def terraces(w, site, x0, z0, x1, z1, cell=10, skip=()):
+def terraces(w, site, x0, z0, x1, z1, cell=10, skip=(), city=False):
     """Courtyards that follow the ground: each cell is levelled to its own height (in steps of 2), with retaining
     walls, balustrades and steps where it meets a lower cell; gardens, fountains and lantern posts on top."""
     def skipped(x, z, m=0):
@@ -358,12 +358,16 @@ def terraces(w, site, x0, z0, x1, z1, cell=10, skip=()):
     for (cx, cz), lv in levels.items():
         ex, ez = min(cx + cell - 1, x1), min(cz + cell - 1, z1)
         kind = ((cx - x0) // cell + (cz - z0) // cell) % 3
+        seed = (cx * 7919 + cz * 104729) & 0xffff
+        if city and seed % 9 not in (0, 1):
+            kind = 3                                       # a house
         for x in range(cx, ex + 1):
             for z in range(cz, ez + 1):
                 if skipped(x, z):
                     continue
                 foundation(w, site, x, z, lv, BASE)
-                w.set(x, lv, z, 'grass_block' if kind == 0 else (TRIM if (x + z) % 2 else BAND))
+                w.set(x, lv, z, 'grass_block' if kind == 0 else (TRIM if (x + z) % 2 else BAND) if kind < 3 else
+                      ('smooth_sandstone' if (x + z) % 3 else 'cut_red_sandstone'))
         for (nx, nz, edge) in ((cx + cell, cz, 'e'), (cx - cell, cz, 'w'), (cx, cz + cell, 's'), (cx, cz - cell, 'n')):
             nl = levels.get((nx, nz))
             if nl is None or nl >= lv:
@@ -382,7 +386,10 @@ def terraces(w, site, x0, z0, x1, z1, cell=10, skip=()):
         mx, mz = (cx + ex) // 2, (cz + ez) // 2
         if skipped(mx, mz, 3):
             continue
-        if kind == 0:
+        if kind == 3:
+            if not any(skipped(x, z) for x in (cx, ex) for z in (cz, ez)):
+                house(w, cx + 1, cz + 1, ex - 1, ez - 1, lv, seed)
+        elif kind == 0:
             tree(w, mx, lv + 1, mz)
             for (dx, dz) in ((-3, -3), (3, 3), (-3, 3), (3, -3)):
                 w.set(mx + dx, lv + 1, mz + dz, ('poppy', 'dandelion', 'cornflower', 'rose_bush')[(mx + dx) % 4])
@@ -418,9 +425,10 @@ def roof_terrace(w, x0, z0, x1, z1, y):
 # ---------------------------------------------------------------- the great wall and its four gates
 RX0, RX1, RZ0, RZ1 = 962, 1140, -300, -122       # the outer face of the curtain wall
 CZ = -211                                         # the centre of the valley (x is CX)
-WALL_H = 26
-WALL_T = 6
-GATE_HALF = 34                                    # gatehouse + its towers take this much of the wall either side
+WALL_H = 32
+WALL_T = 8
+GATE_HALF = 34
+GATES = [(CX, RZ0, (0, -1)), (CX, RZ1, (0, 1)), (RX0, CZ, (-1, 0)), (RX1, CZ, (1, 0))]                                    # gatehouse + its towers take this much of the wall either side
 
 
 def smooth_ground(site, r=4):
@@ -479,11 +487,11 @@ def ring_wall(w, site, gates):
                 w.set(xi - nx, base, zi - nz, TRIM)
             if i % 24 == 12:
                 banner(w, x + nx * 3, top - 3, z + nz * 3, 10)
-        for i in range(22, len(cells) - 10, 45):                         # wall towers
+        for i in range(16, len(cells) - 10, 30):                         # wall towers
             x, z = cells[i]
             if any(abs(x - gx) + abs(z - gz) <= GATE_HALF + 8 for (gx, gz) in gates):
                 continue
-            round_tower(w, site, x - nx * 2, z - nz * 2, 5, site.sg(x, z) - min(site.g(x + a, z + b) for a in (-5, 0, 5) for b in (-5, 0, 5)) + WALL_H + 10, roof_dome=(i // 45) % 2 == 0)
+            round_tower(w, site, x - nx * 2, z - nz * 2, 5, site.sg(x, z) - min(site.g(x + a, z + b) for a in (-5, 0, 5) for b in (-5, 0, 5)) + WALL_H + 10, roof_dome=(i // 30) % 2 == 0)
     tops = {}
     for (x, z) in ((RX0, RZ0), (RX1, RZ0), (RX0, RZ1), (RX1, RZ1)):     # big corner towers
         tops[(x, z)] = round_tower(w, site, x, z, 7, site.sg(x, z) - site.g(x, z) + WALL_H + 16, roof_dome=True)
@@ -712,7 +720,7 @@ def centrepiece(w, site):
     for a in (45, 135, 225, 315):
         x = CX + int(round(29 * math.cos(math.radians(a))))
         z = CZ + int(round(29 * math.sin(math.radians(a))))
-        y0, y1 = tiers[0][1] + 1, WL + 84
+        y0, y1 = tiers[0][1] + 1, WL + 104
         for y in range(y0, y1 + 1):
             for xx in range(x - 3, x + 4):
                 for zz in range(z - 3, z + 4):
@@ -723,7 +731,7 @@ def centrepiece(w, site):
                 for (ddx, ddz) in ((3, 0), (-3, 0), (0, 3), (0, -3)):
                     w.set(x + ddx, y, z + ddz, GLASS)
                     w.set(x + ddx, y + 1, z + ddz, GLASS)
-        for by in (WL + 30, WL + 52, WL + 72):                                    # balconies
+        for by in (WL + 30, WL + 52, WL + 74, WL + 94):                                    # balconies
             for xx in range(x - 5, x + 6):
                 for zz in range(z - 5, z + 6):
                     d = math.hypot(xx - x, zz - z)
@@ -756,8 +764,8 @@ def centrepiece(w, site):
         for z in range(CZ - 17, CZ + 18):
             if 12.5 < math.hypot(x - CX, z - CZ) <= 16.5:
                 w.set(x, P + 13, z, ROOF2)
-    drum(w, CX, CZ, P + 1, P + 40, 12)
-    for y in range(P + 9, P + 40, 7):
+    drum(w, CX, CZ, P + 1, P + 56, 12)
+    for y in range(P + 9, P + 56, 7):
         for x in range(CX - 13, CX + 14):
             for z in range(CZ - 13, CZ + 14):
                 if 11.4 < math.hypot(x - CX, z - CZ) <= 12.5:
@@ -775,10 +783,10 @@ def centrepiece(w, site):
         for z in range(CZ - 15, CZ + 16):
             d = math.hypot(x - CX, z - CZ)
             if 12.4 < d <= 14.5:
-                w.set(x, P + 41, z, TRIM)
+                w.set(x, P + 57, z, TRIM)
                 if d > 13.5:
-                    w.set(x, P + 42, z, GOLD if int(math.degrees(math.atan2(z - CZ, x - CX))) % 15 < 3 else 'sandstone_wall')
-    top = dome(w, CX, P + 41, CZ, 16)
+                    w.set(x, P + 58, z, GOLD if int(math.degrees(math.atan2(z - CZ, x - CX))) % 15 < 3 else 'sandstone_wall')
+    top = dome(w, CX, P + 57, CZ, 17)
     for k in range(4):
         w.set(CX, top + 1 + k, CZ, GOLD)
     w.set(CX, top + 5, CZ, 'end_rod')
@@ -808,14 +816,428 @@ def avenues(w, site, gates):
                     for k in range(1, 4):
                         w.set(xx, y + k, zz, TRIM2)
                     w.set(xx, y + 4, zz, 'lantern')
-            if t % 12 == 3:
-                for u in (-10, 10):
-                    tree(w, x + ax * u, site.g(x + ax * u, z + az * u) + 1, z + az * u)
+            if math.hypot(x - CX, z - CZ) > 60 and t > 16:               # a colonnade along each side
+                for u in (-9, 9):
+                    xx, zz = x + ax * u, z + az * u
+                    foundation(w, site, xx, zz, y)
+                    if t % 3 == 0:
+                        for k in range(1, 9):
+                            w.set(xx, y + k, zz, TRIM2 if k not in (1, 8) else TRIM)
+                    w.set(xx, y + 9, zz, BAND)
+                    w.set(xx, y + 10, zz, TRIM)
+                    w.set(xx, y + 11, zz, 'sandstone_wall' if t % 2 else GOLD)
+                    for uu in (u - 1 if u > 0 else u + 1, u + 1 if u > 0 else u - 1):
+                        xx2, zz2 = x + ax * uu, z + az * uu
+                        w.set(xx2, y + 9, zz2, ROOF)
+
+
+# ---------------------------------------------------------------- the city, the statues, the extra ornament
+def _h(x, y, z, salt=0):
+    """A cheap, stable hash of a block position into [0, 1)."""
+    v = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791) ^ (salt * 2654435761)
+    return ((v * 2246822519) & 0xffffffff) / 2 ** 32
+
+
+def house(w, x0, z0, x1, z1, lv, seed):
+    """A mesa town house: 2-4 storeys of red sandstone or terracotta, framed windows, a door with a striped
+    awning and a lantern, a balcony, and one of four roofs (garden terrace, hipped, little dome, lookout)."""
+    st = 2 + seed % 4
+    sh = 4
+    mats = [WALL, 'white_terracotta', 'orange_terracotta', 'terracotta', 'smooth_sandstone', WALL]
+    mat = mats[(seed // 3) % len(mats)]
+    top = lv + st * sh
+    w.walls(x0, lv + 1, z0, x1, top, z1, mat)
+    for s in range(1, st):
+        w.box(x0 + 1, lv + s * sh, z0 + 1, x1 - 1, lv + s * sh, z1 - 1, FLOORING)
+        for (cells, (ox, oz)) in rect_cells(x0, z0, x1, z1):
+            for (x, z) in cells:
+                w.set(x + ox, lv + s * sh, z + oz, BAND if mat != WALL else TRIM)
+    for (cells, (ox, oz)) in rect_cells(x0, z0, x1, z1):
+        for i, (x, z) in enumerate(cells):
+            if 0 < i < len(cells) - 1 and i % 2 == 1:
+                for s in range(st):
+                    y = lv + s * sh + 2
+                    w.set(x, y, z, GLASS if (seed + i + s) % 5 else GLASS2)
+                    w.set(x, y + 1, z, GLASS)
+                    w.set(x + ox, y - 1, z + oz, TRIM)
+                    w.set(x + ox, y + 2, z + oz, ACCENT if mat != WALL else TRIM2)
+            if i in (0, len(cells) - 1):
+                for y in range(lv + 1, top + 1):
+                    w.set(x + ox, y, z + oz, TRIM2 if mat == WALL else BAND)
+            w.set(x + ox, top + 1, z + oz, TRIM)
+    # the door, its awning and lantern, on a side picked by the seed
+    cells, (ox, oz) = rect_cells(x0, z0, x1, z1)[seed % 4]
+    mx, mz = cells[len(cells) // 2]
+    w.set(mx, lv + 1, mz, AIR)
+    w.set(mx, lv + 2, mz, AIR)
+    w.set(mx + ox, lv + 4, mz + oz, 'lantern')
+    stripe = ('red_wool', 'white_wool') if seed % 2 else ('orange_wool', 'white_wool')
+    for k in range(-2, 3):
+        ax, az = abs(oz), abs(ox)
+        for d in (1, 2):
+            w.set(mx + ax * k + ox * d, lv + 3 + (1 if d == 1 else 0), mz + az * k + oz * d, stripe[(k + 4) % 2])
+    if st >= 3:                                          # a balcony on the second floor
+        bc, (bx, bz) = rect_cells(x0, z0, x1, z1)[(seed + 1) % 4]
+        for (x, z) in bc[1:-1]:
+            w.set(x + bx, lv + sh + 1, z + bz, TRIM)
+            w.set(x + 2 * bx, lv + sh + 2, z + 2 * bz, 'sandstone_wall')
+            w.set(x + bx, lv + sh + 1, z + bz, TRIM)
+            w.set(x + 2 * bx, lv + sh + 1, z + 2 * bz, TRIM)
+    roof = (seed // 7) % 4
+    if roof == 0:                                        # roof garden with a pergola
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if x in (x0, x1) or z in (z0, z1):
+                    w.set(x, top + 2, z, 'sandstone_wall' if (x + z) % 3 else TRIM2)
+                elif (x + z) % 4 == 0:
+                    w.set(x, top + 2, z, 'azalea_leaves' if (x * z) % 3 else 'flowering_azalea_leaves')
+        for x in (x0 + 1, x1 - 1):
+            for y in range(top + 2, top + 5):
+                w.set(x, y, z0 + 1, 'stripped_acacia_log')
+        for x in range(x0 + 1, x1):
+            w.set(x, top + 5, z0 + 1, 'stripped_acacia_log')
+    elif roof == 1:
+        mansard(w, x0, z0, x1, z1, top + 2, steep=1)
+    elif roof == 2:
+        cx, cz = (x0 + x1) // 2, (z0 + z1) // 2
+        r = max(2, min(x1 - x0, z1 - z0) // 2 - 1)
+        drum(w, cx, cz, top + 2, top + 3, r)
+        dome(w, cx, top + 4, cz, r, lantern=False)
+    else:
+        turret(w, x1 - 1, z1 - 1, top + 1, top + 7, 1, roof=ROOF2)
+        for x in range(x0, x1 + 1):
+            for z in (z0, z1):
+                w.set(x, top + 2, z, TRIM2 if x % 2 else AIR)
+
+
+def statue(w, site, bx, bz, nx, nz):
+    """A colossal robed guardian (about 45 blocks tall) on a carved pedestal, facing out along (nx, nz), holding a
+    gold-crowned staff with a glowing orb; red cape, gold belt, gold crown."""
+    ax, az = abs(nz), abs(nx)
+
+    def at(u, v):
+        return bx + u * ax + v * nx, bz + u * az + v * nz
+
+    base = max(site.g(*at(u, v)) for u in (-4, 0, 4) for v in (-4, 0, 4))
+    for u in range(-5, 6):                               # pedestal
+        for v in range(-5, 6):
+            x, z = at(u, v)
+            foundation(w, site, x, z, base)
+            for y in range(base + 1, base + 8):
+                edge = abs(u) == 5 or abs(v) == 5
+                if edge:
+                    w.set(x, y, z, TRIM2 if (abs(u) == 5 and abs(v) == 5) or y in (base + 1, base + 7) else (ACCENT if y == base + 4 else WALL))
+                else:
+                    w.set(x, y, z, WALL)
+            w.set(x, base + 8, z, TRIM)
+    for v in range(-6, 7):                               # steps up the front
+        for u in range(-3, 4):
+            x, z = at(u, 6)
+            foundation(w, site, x, z, base + 1)
+    y0 = base + 9
+    for y in range(y0, y0 + 18):                         # robe, with folds
+        r = 4.2 - (y - y0) * 0.11
+        for u in range(-5, 6):
+            for v in range(-5, 6):
+                d = math.hypot(u, v * 1.15)
+                if d <= r:
+                    x, z = at(u, v)
+                    ang = int(math.degrees(math.atan2(v, u)) % 360)
+                    w.set(x, y, z, GOLD if y == y0 else ('smooth_sandstone' if ang % 40 < 14 else 'white_terracotta'))
+    belt = y0 + 11
+    for u in range(-4, 5):
+        for v in range(-4, 5):
+            if 1.8 < math.hypot(u, v * 1.15) <= 3.2:
+                x, z = at(u, v)
+                w.set(x, belt, z, GOLD)
+    for y in range(y0 + 18, y0 + 24):                    # chest and shoulders
+        for u in range(-5, 6):
+            for v in range(-3, 4):
+                wide = 3.2 + (1.4 if y >= y0 + 21 else 0)
+                if (u / wide) ** 2 + (v / 2.2) ** 2 <= 1:
+                    x, z = at(u, v)
+                    w.set(x, y, z, 'white_terracotta' if abs(u) < 3 else 'smooth_sandstone')
+    for y in range(y0 + 4, y0 + 23):                     # cape behind
+        for u in range(-3 - (y0 + 23 - y) // 6, 4 + (y0 + 23 - y) // 6):
+            x, z = at(u, -3 if y > y0 + 12 else -4)
+            w.set(x, y, z, 'red_wool')
+    for y in range(y0 + 12, y0 + 22):                    # right arm hanging
+        x, z = at(5, 0)
+        w.set(x, y, z, 'smooth_sandstone')
+        x, z = at(5, 1)
+        w.set(x, y, z, 'white_terracotta')
+    for k in range(3):                                   # left arm reaching to the staff
+        x, z = at(-5 - (k > 1), 1 + k)
+        w.set(x, y0 + 19 - k, z, 'smooth_sandstone')
+        w.set(x, y0 + 20 - k, z, 'smooth_sandstone')
+    for y in range(base + 9, y0 + 34):                   # the staff
+        x, z = at(-6, 3)
+        w.set(x, y, z, 'stripped_acacia_log')
+    x, z = at(-6, 3)
+    for (du, dv, dy) in ((0, 0, 0), (1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1), (0, 0, 2)):
+        xx, zz = at(-6 + du, 3 + dv)
+        w.set(xx, y0 + 34 + dy, zz, GOLD if dy != 1 or (du, dv) == (0, 0) else GOLD)
+    xx, zz = at(-6, 3)
+    w.set(xx, y0 + 35, zz, 'glowstone')
+    w.set(xx, y0 + 37, zz, 'end_rod')
+    hc = y0 + 27                                         # the head
+    for u in range(-3, 4):
+        for v in range(-3, 4):
+            for dy in range(-3, 4):
+                if math.sqrt(u * u + v * v + (dy * 0.9) ** 2) <= 2.6:
+                    x, z = at(u, v)
+                    w.set(x, hc + dy, z, 'smooth_sandstone' if v < 2 else 'cut_sandstone')
+    x, z = at(0, 3)
+    w.set(x, hc, z, 'chiseled_sandstone')
+    for y in range(y0 + 24, y0 + 25):                    # neck
+        for u in (-1, 0, 1):
+            x, z = at(u, 0)
+            w.set(x, y, z, 'smooth_sandstone')
+    for u in range(-3, 4):                               # the crown
+        for v in range(-3, 4):
+            d = math.hypot(u, v)
+            if 1.6 < d <= 2.9:
+                x, z = at(u, v)
+                w.set(x, hc + 3, z, GOLD)
+                if (u + v) % 2 == 0:
+                    w.set(x, hc + 4, z, GOLD)
+    x, z = at(0, 0)
+    w.set(x, hc + 4, z, 'glowstone')
+    return y0 + 37
+
+
+def gate_statues(w, site, gx, gz, normal):
+    """Two colossal guardians outside each gate, facing whoever comes up the road."""
+    nx, nz = normal
+    ax, az = abs(nz), abs(nx)
+    for u in (-17, 17):
+        statue(w, site, gx + u * ax + 18 * nx, gz + u * az + 18 * nz, nx, nz)
+
+
+def centre_extras(w, site):
+    """Flying buttresses from the minarets to the drum, eight domed kiosks on the lowest tier, hanging gardens
+    spilling over the tiers, lily pads, and a ring of obelisks round the promenade."""
+    WL = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
+    tiers = [(32.5, WL + 7), (25.5, WL + 14), (18.5, WL + 21)]
+    P = tiers[2][1]
+    for a in (45, 135, 225, 315):                        # flying buttresses
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        for level, (r0, r1, y0, y1) in enumerate(((25.6, 13.4, WL + 44, P + 30), (25.6, 13.4, WL + 66, P + 46), (25.6, 13.4, WL + 86, P + 56))):
+            steps = 60
+            for i in range(steps + 1):
+                t = i / steps
+                r = r0 + (r1 - r0) * t
+                y = int(round(y0 + (y1 - y0) * t + 5 * math.sin(math.pi * t)))
+                for s in (-1, 0, 1):
+                    x = CX + int(round(r * ca - s * sa))
+                    z = CZ + int(round(r * sa + s * ca))
+                    w.set(x, y, z, TRIM2 if s == 0 else WALL)
+                    w.set(x, y - 1, z, BAND)
+                if i % 12 == 6:
+                    x, z = CX + int(round(r * ca)), CZ + int(round(r * sa))
+                    pinnacle(w, x, y + 1, z, 2)
+    for a in [22.5 + 45 * k for k in range(8)]:          # kiosks on the first tier
+        x = CX + int(round(29 * math.cos(math.radians(a))))
+        z = CZ + int(round(29 * math.sin(math.radians(a))))
+        y = tiers[0][1]
+        for (dx, dz) in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
+            for k in range(1, 6):
+                w.set(x + dx, y + k, z + dz, TRIM2)
+        for dx in range(-3, 4):
+            for dz in range(-3, 4):
+                w.set(x + dx, y + 6, z + dz, TRIM if abs(dx) == 3 or abs(dz) == 3 else BAND)
+        drum(w, x, z, y + 7, y + 8, 2)
+        dome(w, x, y + 9, z, 2, lantern=False)
+        w.set(x, y + 1, z, 'water')
+        w.set(x, y + 4, z, 'lantern')
+    for r, top in tiers:                                 # hanging gardens over the tier edges
+        n = int(2 * math.pi * (r + 1))
+        for k in range(n):
+            ang = 2 * math.pi * k / n
+            x, z = CX + int(round((r + 1) * math.cos(ang))), CZ + int(round((r + 1) * math.sin(ang)))
+            if w.get(x, top, z) is not None or _h(x, top, z) < 0.35:
+                continue
+            length = 2 + int(_h(x, 0, z, 1) * 5)
+            for dy in range(length):
+                if w.get(x, top - dy, z) is None:
+                    w.set(x, top - dy, z, ('azalea_leaves', 'flowering_azalea_leaves', 'vine')[int(_h(x, dy, z, 2) * 3)])
+    for x in range(CX - 47, CX + 48):                    # lily pads
+        for z in range(CZ - 47, CZ + 48):
+            if w.get(x, WL, z) == 'minecraft:water' and w.get(x, WL + 1, z) is None and _h(x, WL, z, 3) < 0.05:
+                w.set(x, WL + 1, z, 'lily_pad')
+    for k in range(48):                                  # obelisks round the promenade
+        a = 2 * math.pi * k / 48
+        if min(abs(math.degrees(a) % 90 - d) for d in (0, 90)) < 9:
+            continue
+        x, z = CX + int(round(48 * math.cos(a))), CZ + int(round(48 * math.sin(a)))
+        for y in range(WL + 3, WL + 9):
+            w.set(x, y, z, TRIM2)
+        w.set(x, WL + 9, z, GOLD)
+        w.set(x, WL + 10, z, 'lantern')
+    return {}
+
+
+def weather(w, site):
+    """Break up every big surface the way a builder would: walls mix several red stones, darker and more weathered
+    near the ground; roofs, domes, trim and paving get their own small mixes."""
+    mixes = {
+        'minecraft:' + WALL: [(0.62, WALL), (0.78, 'red_sandstone'), (0.88, BAND), (0.95, 'orange_terracotta'), (1.0, 'granite')],
+        'minecraft:' + BASE: [(0.45, BASE), (0.65, 'terracotta'), (0.8, 'brown_terracotta'), (0.92, 'granite'), (1.0, 'orange_terracotta')],
+        'minecraft:' + ROOF: [(0.7, ROOF), (0.85, 'brown_terracotta'), (1.0, 'terracotta')],
+        'minecraft:' + DOME: [(0.55, DOME), (0.8, 'cut_copper'), (1.0, 'copper_block')],
+        'minecraft:' + TRIM: [(0.8, TRIM), (0.92, TRIM2), (1.0, 'sandstone')],
+    }
+    for (x, y, z), name in list(w.b.items()):
+        mix = mixes.get(name)
+        if not mix:
+            continue
+        r = _h(x, y, z, 7)
+        if name == 'minecraft:' + WALL:
+            gnd = site.g(x, z)
+            if y - gnd < 5 and r < 0.5:                  # grime at the foot of the walls
+                w.b[(x, y, z)] = 'minecraft:' + ('red_sandstone' if r < 0.3 else 'terracotta')
+                continue
+            r = (r + 0.25 * _h(x // 3, y // 3, z // 3, 9)) / 1.25      # small patches, not salt and pepper
+        for lim, pick in mix:
+            if r < lim:
+                w.b[(x, y, z)] = 'minecraft:' + pick
+                break
+
+
+def inner_ring(w, site):
+    """A second, inner wall round the lake promenade: 16 high with a wall-walk, eight domed towers, and a carved
+    round-arched gate on each avenue."""
+    WL = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
+    top = WL + 16
+    arch_floor = {}
+    for (dx, dz) in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+        arch_floor[(dx, dz)] = site.sg(CX + dx * 53, CZ + dz * 53)
+    for x in range(CX - 56, CX + 57):
+        for z in range(CZ - 56, CZ + 57):
+            d = math.hypot(x - CX, z - CZ)
+            if not 51.5 < d <= 55.5:
+                continue
+            for y in range(site.g(x, z) - 1, top + 1):
+                w.set(x, y, z, WALL)
+            site.clear(x, z, top + 1)
+            w.set(x, top, z, TRIM if (x + z) % 2 else BAND)
+            if d > 54.6:
+                for y in range(site.g(x, z), top):
+                    if (top - y) % 5 == 0:
+                        w.set(x, y, z, BAND)
+                w.set(x, top + 1, z, TRIM2 if (x + z) % 2 == 0 else AIR)
+            elif d <= 52.5:
+                w.set(x, top + 1, z, 'sandstone_wall')
+    for (dx, dz), fl in arch_floor.items():              # gates on the avenues
+        ax, az = abs(dz), abs(dx)
+        for t in range(50, 58):
+            for u in range(-7, 8):
+                x, z = CX + dx * t + ax * u, CZ + dz * t + az * u
+                for y in range(fl + 1, fl + 13):
+                    inside = abs(u) <= 5 and (y <= fl + 8 or math.hypot(u, y - (fl + 8)) <= 5.4)
+                    frame = not inside and abs(u) <= 7 and (y <= fl + 8 and abs(u) >= 6 or math.hypot(u, y - (fl + 8)) <= 7.2)
+                    if inside:
+                        w.set(x, y, z, AIR)
+                    elif frame and t in (51, 56):
+                        w.set(x, y, z, GOLD if u == 0 else (ACCENT if (u + y) % 3 == 0 else TRIM))
+        x, z = CX + dx * 57, CZ + dz * 57
+        banner(w, x + ax * 9, top - 1, z + az * 9, 9)
+        banner(w, x - ax * 9, top - 1, z - az * 9, 9)
+    tops = []
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        x, z = CX + int(round(53.5 * math.cos(a))), CZ + int(round(53.5 * math.sin(a)))
+        tops.append(round_tower(w, site, x, z, 4, top - min(site.g(x + p, z + q) for p in (-4, 4) for q in (-4, 4)) + 10, roof_dome=k % 2 == 0))
+    return max(tops)
+
+
+def aqueduct(w, site, a, b):
+    """A two-tier Roman aqueduct from a=(x, y, z) to b=(x, y, z): big lower arches, twice as many small upper
+    arches, a water channel on top, ending in a waterfall."""
+    (xa, ya, za), (xb, yb, zb) = a, b
+    n = int(max(abs(xb - xa), abs(zb - za)))
+    ux, uz = (xb - xa) / n, (zb - za) / n
+    px, pz = -uz, ux
+    for i in range(n + 1):
+        cx, cz = xa + ux * i, za + uz * i
+        deck = int(round(ya + (yb - ya) * i / n))
+        mid = deck - 10
+        p_low, p_up = (i % 8) / 8, (i % 4) / 4
+        low_pier, up_pier = i % 8 == 0, i % 4 == 0
+        for s in range(-3, 4):
+            x, z = int(round(cx + px * s)), int(round(cz + pz * s))
+            g = site.g(x, z)
+            edge = abs(s) == 3
+            for y in range(g - 1, deck + 1):
+                if y <= mid:
+                    open_ = (not low_pier) and abs(s) < 3.5 and y <= mid - 2 - round(4 * (1 - math.sin(math.pi * p_low))) and y > g
+                    if edge and not low_pier:
+                        open_ = open_ and False or (y <= mid - 2 - round(4 * (1 - math.sin(math.pi * p_low))) and y > g)
+                else:
+                    open_ = (not up_pier) and mid + 1 < y <= deck - 2 - round(2 * (1 - math.sin(math.pi * p_up)))
+                if open_:
+                    w.set(x, y, z, AIR)
+                else:
+                    if y == mid or y == mid + 1:
+                        name = BAND if not edge else TRIM
+                    elif y == deck - 1:
+                        name = TRIM
+                    else:
+                        name = TRIM2 if (low_pier and edge and y <= mid) or (up_pier and edge and y > mid) else WALL
+                    w.set(x, y, z, name)
+            if abs(s) <= 1:
+                w.set(x, deck, z, 'water')
+            else:
+                w.set(x, deck, z, TRIM)
+                w.set(x, deck + 1, z, TRIM if abs(s) == 2 else AIR)
+            site.clear(x, z, g + 1)
+    for s in (-1, 0, 1):                                 # the waterfall at the end
+        x, z = int(round(xb + px * s)), int(round(zb + pz * s))
+        for y in range(yb - 30, yb):
+            if w.get(x, y, z) is None:
+                w.set(x, y, z, 'water')
+
+
+def outer_wall(w, site, gates):
+    """A lower outer wall 30 blocks out, riding the mountain slopes on the east, south and west (the north side
+    is left open for the village), with turrets and a gate opposite each main gate."""
+    off = 30
+    sides = [([(x, RZ1 + off) for x in range(RX0 - off, RX1 + off + 1)], (0, 1)),
+             ([(RX0 - off, z) for z in range(RZ0 - 10, RZ1 + off + 1)], (-1, 0)),
+             ([(RX1 + off, z) for z in range(RZ0 - 10, RZ1 + off + 1)], (1, 0))]
+    for cells, (nx, nz) in sides:
+        for i, (x, z) in enumerate(cells):
+            if any(abs(x - gx) + abs(z - gz) <= off + 7 for (gx, gz) in gates):
+                continue
+            top = site.sg(x, z) + 13
+            for t in range(4):
+                xx, zz = x - nx * t, z - nz * t
+                for y in range(site.g(xx, zz) - 1, top + 1):
+                    w.set(xx, y, zz, WALL if t else (BAND if (top - y) % 5 == 0 else WALL))
+                site.clear(xx, zz, top + 1)
+                w.set(xx, top, zz, TRIM if (xx + zz) % 2 else BAND)
+            w.set(x, top + 1, z, TRIM2 if i % 2 == 0 else AIR)
+            for y in range(site.g(x + nx, z + nz) - 1, site.sg(x, z) + 4):
+                w.set(x + nx, y, z + nz, BASE)
+            if i % 24 == 0:
+                turret(w, x + nx, z + nz, site.g(x + nx, z + nz), top + 5, 2)
+    for (gx, gz, (nx, nz)) in [(g[0], g[1], g[2]) for g in GATES if g[2] != (0, -1)]:
+        ax, az = abs(nz), abs(nx)
+        for u in (-8, 8):
+            x, z = gx + nx * off + ax * u, gz + nz * off + az * u
+            turret(w, x, z, site.g(x, z), site.sg(x, z) + 20, 3)
+
+
+def more_statues(w, site):
+    for (gx, gz, (nx, nz)) in GATES:
+        ax, az = abs(nz), abs(nx)
+        for u in (-33, 33):
+            statue(w, site, gx + u * ax + 18 * nx, gz + u * az + 18 * nz, nx, nz)
 
 
 def palace(w, site):
     smooth_ground(site)
-    gate_list = [(CX, RZ0, (0, -1)), (CX, RZ1, (0, 1)), (RX0, CZ, (-1, 0)), (RX1, CZ, (1, 0))]
+    gate_list = GATES
     out = {}
     corner_tops = ring_wall(w, site, [(gx, gz) for (gx, gz, _) in gate_list])
     for name, (gx, gz, nrm) in zip(('north', 'south', 'west', 'east'), gate_list):
@@ -824,10 +1246,31 @@ def palace(w, site):
     avenues(w, site, gate_list)
 
     def skip(x, z, m=0):
-        return (math.hypot(x - CX, z - CZ) <= 51 + m or abs(x - CX) <= 11 + m or abs(z - CZ) <= 11 + m
+        return (math.hypot(x - CX, z - CZ) <= 57 + m or abs(x - CX) <= 11 + m or abs(z - CZ) <= 11 + m
                 or not (RX0 + WALL_T + 2 + m <= x <= RX1 - WALL_T - 2 - m and RZ0 + WALL_T + 2 + m <= z <= RZ1 - WALL_T - 2 - m))
-    terraces(w, site, RX0 + WALL_T + 2, RZ0 + WALL_T + 2, RX1 - WALL_T - 2, RZ1 - WALL_T - 2, cell=10, skip=skip)
+    terraces(w, site, RX0 + WALL_T + 2, RZ0 + WALL_T + 2, RX1 - WALL_T - 2, RZ1 - WALL_T - 2, cell=10, skip=skip, city=True)
+    for (gx, gz, nrm) in gate_list:
+        gate_statues(w, site, gx, gz, nrm)
     out.update(centrepiece(w, site))
+    out.update(centre_extras(w, site))
+    out['inner'] = (CX, inner_ring(w, site), CZ - 54)
+    more_statues(w, site)
+
+    def skip_out(x, z, m=0):                          # the outer town: between the great wall and the outer wall
+        inside = (RX0 - 3 - m <= x <= RX1 + 3 + m and RZ0 - 3 - m <= z <= RZ1 + 3 + m)
+        beyond = not (RX0 - 26 + m <= x <= RX1 + 26 - m and z <= RZ1 + 26 - m)
+        return inside or beyond or z < RZ0 + 6 or abs(x - CX) <= 11 + m or abs(z - CZ) <= 11 + m
+    terraces(w, site, RX0 - 26, RZ0 + 6, RX1 + 26, RZ1 + 26, cell=10, skip=skip_out, city=True)
+    outer_wall(w, site, [(gx, gz) for (gx, gz, _) in gate_list])
+    WL = site.median(CX - 12, CZ - 12, CX + 12, CZ + 12)
+    for (x, z) in ((RX0, RZ0), (RX1, RZ0), (RX0, RZ1), (RX1, RZ1)):
+        dx, dz = (CX - x), (CZ - z)
+        L = math.hypot(dx, dz)
+        ux, uz = dx / L, dz / L
+        a = (x + ux * 12, site.sg(x, z) + WALL_H, z + uz * 12)
+        b = (CX - ux * 45, WL + 19, CZ - uz * 45)
+        aqueduct(w, site, (int(a[0]), int(a[1]), int(a[2])), (int(b[0]), int(b[1]), int(b[2])))
+    out['aqueduct'] = (int(CX - 0.7 * 70), WL + 22, int(CZ - 0.7 * 70))
     out['corner'] = (RX1, corner_tops[(RX1, RZ0)], RZ0)
     return out
 
@@ -837,6 +1280,7 @@ def compose(H, N, hx0, hz0, floor_cut=140):
     site = Site(H, hx0, hz0)
     w = World()
     tops = palace(w, site)
+    weather(w, site)
     terrain = realterrain.voxels(H, N, hx0, hz0, step_floor=floor_cut)
     terrain = {k: v for k, v in terrain.items() if k[1] < site.cut.get((k[0], k[2]), 10 ** 6)}
     terrain.update(w.b)
@@ -863,7 +1307,7 @@ if __name__ == '__main__':
     b, lab = turn(allv, lab)
     render(b, S + '/renders/valley_castle_wide.png', 'Sunhaven: the walled valley', labels=lab, bg=sky,
            subtitle='Seen from the village side (north). Real terrain; the wall rides the ground right round the valley')
-    close = {k: v for k, v in allv.items() if RX0 - 14 <= k[0] <= RX1 + 14 and RZ0 - 22 <= k[2] <= RZ1 + 14 and k[1] >= 165}
+    close = {k: v for k, v in allv.items() if RX0 - 36 <= k[0] <= RX1 + 36 and RZ0 - 24 <= k[2] <= RZ1 + 36 and k[1] >= 165}
     lab = [(*t['dome'], f"Great dome (top Y {t['dome'][1]})", -360, -40),
            (*t['minaret'], 'Minarets', 170, -50),
            (*t['north'], 'North gate (to the village)', -420, 40),
@@ -873,4 +1317,4 @@ if __name__ == '__main__':
            (*t['lake'], 'Lake, bridges + grand stairs', -460, 200)]
     b, lab = turn(close, lab)
     render(b, S + '/renders/valley_castle_close.png', 'Sunhaven: close-up', labels=lab, bg=sky, size=2600,
-           subtitle='A 26-high wall with four giant gates; the lake island, its waterfalls, minarets and the great dome')
+           subtitle='A 32-high wall with four giant gates and guardian statues, a city inside, aqueducts, and the lake island with its great dome')

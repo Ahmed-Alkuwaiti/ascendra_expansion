@@ -26,6 +26,7 @@ EXTRA_COLORS = {
     'quartz_slab': (236, 230, 223), 'smooth_sandstone_slab': (223, 214, 170), 'white_wool': (234, 236, 236), 'yellow_wool': (248, 197, 39),
     'red_sandstone_wall': (176, 92, 30), 'acacia_log': (103, 96, 86), 'acacia_leaves': (96, 140, 40), 'oak_log': (109, 85, 50),
     'stripped_acacia_log': (174, 92, 59), 'polished_granite': (154, 106, 89), 'raw_gold_block': (221, 169, 46),
+    'lily_pad': (32, 128, 48),
 }
 rs.COLORS.update(EXTRA_COLORS)
 
