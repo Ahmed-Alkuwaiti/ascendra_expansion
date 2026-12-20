@@ -86,6 +86,33 @@ def foundation(w, site, x, z, top, name=BASE):
     site.clear(x, z, top + 1)
 
 
+def tile_band(w, cx, cz, r, y, rows=3):
+    """A Persian tile frieze round a cylinder: turquoise and white checker, glazed tiles, a gold dot course."""
+    for x in range(int(cx - r - 2), int(cx + r + 3)):
+        for z in range(int(cz - r - 2), int(cz + r + 3)):
+            d = math.hypot(x - cx, z - cz)
+            if not (r - 0.6 < d <= r + 0.5):
+                continue
+            for k in range(rows):
+                yy = y + k
+                if k == 0 or k == rows - 1:
+                    name = 'cyan_glazed_terracotta' if (x + z) % 2 else 'white_glazed_terracotta'
+                else:
+                    name = 'light_blue_glazed_terracotta' if (x + z + yy) % 3 else GOLD
+                w.set(x, yy, z, name)
+
+
+def muqarnas(w, cx, cz, r, y, depth=3):
+    """Stepped corbels under a balcony: rings that grow outward as they rise."""
+    for k in range(depth):
+        rr = r + k * 0.8
+        for x in range(int(cx - rr - 2), int(cx + rr + 3)):
+            for z in range(int(cz - rr - 2), int(cz + rr + 3)):
+                d = math.hypot(x - cx, z - cz)
+                if rr - 0.5 < d <= rr + 0.5:
+                    w.set(x, y - depth + k, z, (ACCENT, TRIM, 'cyan_glazed_terracotta')[(k + x + z) % 3] if k == depth - 1 else (BAND if (x + z) % 2 else TRIM))
+
+
 def dome(w, cx, y0, cz, r, lantern=True):
     """Copper dome with gold ribs and an optional open lantern with a gold finial."""
     for x in range(cx - r, cx + r + 1):
@@ -94,7 +121,15 @@ def dome(w, cx, y0, cz, r, lantern=True):
                 d = math.sqrt((x - cx) ** 2 + (z - cz) ** 2 + ((y - y0) * 1.15) ** 2)
                 if r - 1.0 < d <= r + 0.3:
                     ang = math.degrees(math.atan2(z - cz, x - cx)) % 45
-                    w.set(x, y, z, GOLD if (ang < 3.5 or ang > 41.5) and y > y0 else DOME)
+                    if (ang < 3.5 or ang > 41.5) and y > y0:
+                        name = GOLD
+                    elif r >= 4 and (y - y0) % 4 == 0:
+                        name = 'cut_copper'                       # horizontal courses
+                    elif r >= 4 and (int(ang // 7.5) + (y - y0)) % 4 == 0:
+                        name = 'oxidized_cut_copper'              # turquoise diamonds
+                    else:
+                        name = DOME
+                    w.set(x, y, z, name)
     top = y0 + int(r / 1.15)
     if lantern and r >= 6:
         for y in range(top, top + 4):
@@ -276,7 +311,7 @@ def round_tower(w, site, cx, cz, r, height, roof_dome=False):
             if math.hypot(x - cx, z - cz) <= r + 0.5:
                 for y in range(floor - 3, site.g(x, z) + 1):
                     w.set(x, y, z, BASE)
-    y1 = min(floor + height, 292 - (r - 1) * 2)
+    y1 = min(floor + height, 286 - 3 * r)
     for y in range(floor + 1, y1 + 1):
         for x in range(cx - r - 1, cx + r + 2):
             for z in range(cz - r - 1, cz + r + 2):
@@ -301,10 +336,39 @@ def round_tower(w, site, cx, cz, r, height, roof_dome=False):
                 w.set(x, y1, z, TRIM)
                 if (x + z) % 2 == 0:
                     w.set(x, y1 + 1, z, TRIM2)
+    for y in range(floor + 6, y1 - 1, 8):                   # patterned bands, kremlin style
+        for x in range(cx - r - 1, cx + r + 2):
+            for z in range(cz - r - 1, cz + r + 2):
+                d = math.hypot(x - cx, z - cz)
+                if r - 0.6 < d <= r + 0.5 and w.get(x, y, z) == 'minecraft:' + WALL:
+                    w.set(x, y, z, 'yellow_terracotta' if (x + z) % 2 else 'white_terracotta')
+                    if w.get(x, y + 1, z) == 'minecraft:' + WALL and (x + z) % 2 == 0:
+                        w.set(x, y + 1, z, 'red_terracotta')
+    for (dx, dz) in ((1, 1), (1, -1), (-1, 1), (-1, -1)):   # four crown spires
+        k = int(round((r + 0.8) / math.sqrt(2)))
+        pinnacle(w, cx + dx * k, y1 + 1, cz + dz * k, 3 + r // 2)
+    r2 = max(2, r - 2)                                     # a second, narrower stage with arched windows
+    s1 = y1 + 1 + max(4, r)
+    for y in range(y1 + 1, s1 + 1):
+        for x in range(cx - r2 - 1, cx + r2 + 2):
+            for z in range(cz - r2 - 1, cz + r2 + 2):
+                d = math.hypot(x - cx, z - cz)
+                if r2 - 0.6 < d <= r2 + 0.5:
+                    ang = int(math.degrees(math.atan2(z - cz, x - cx)) % 360)
+                    if y in (y1 + 1, s1):
+                        w.set(x, y, z, TRIM)
+                    elif ang % 45 < 12:
+                        w.set(x, y, z, TRIM2)
+                    elif y < s1 - 1:
+                        w.set(x, y, z, GLASS)
+                    else:
+                        w.set(x, y, z, ACCENT)
+                elif d <= r2 - 0.6:
+                    w.set(x, y, z, AIR)
     if roof_dome:
-        drum(w, cx, cz, y1 + 1, y1 + 4, r - 1)
-        return dome(w, cx, y1 + 5, cz, r - 1)
-    return turret(w, cx, cz, y1 + 1, y1 + 3, r - 1)
+        drum(w, cx, cz, s1 + 1, s1 + 2, r2)
+        return dome(w, cx, s1 + 3, cz, r2)
+    return turret(w, cx, cz, s1 + 1, s1 + 2, r2)
 
 
 def viaduct(w, site, a, b, width=5):
@@ -493,6 +557,14 @@ def ring_wall(w, site, gates):
                 w.set(xi - nx, base, zi - nz, TRIM)
             if i % 24 == 12:
                 banner(w, x + nx * 3, top - 3, z + nz * 3, 10)
+            if i % 24 == 0 and 4 < i < len(cells) - 4:            # a corbelled bartizan hanging off the wall
+                bx, bz = x + nx * 2, z + nz * 2
+                for k, rr in enumerate((0.5, 1.0, 1.5, 2.0)):
+                    for xx in range(bx - 2, bx + 3):
+                        for zz in range(bz - 2, bz + 3):
+                            if math.hypot(xx - bx, zz - bz) <= rr:
+                                w.set(xx, top - 5 + k, zz, BAND if k % 2 else ACCENT)
+                turret(w, bx, bz, top - 1, top + 5, 2)
         for i in range(16, len(cells) - 10, 30):                         # wall towers
             x, z = cells[i]
             if any(abs(x - gx) + abs(z - gz) <= GATE_HALF + 8 for (gx, gz) in gates):
@@ -737,7 +809,10 @@ def centrepiece(w, site):
                 for (ddx, ddz) in ((3, 0), (-3, 0), (0, 3), (0, -3)):
                     w.set(x + ddx, y, z + ddz, GLASS)
                     w.set(x + ddx, y + 1, z + ddz, GLASS)
-        for by in (WL + 32, WL + 54, WL + 76, WL + 96, WL + 112):                                    # balconies
+        for yb in range(y0 + 8, y1 - 4, 11):
+            tile_band(w, x, z, 3, yb, 2)
+        for by in (WL + 32, WL + 54, WL + 76, WL + 96, WL + 112):
+            muqarnas(w, x, z, 3.6, by, 3)                                    # balconies
             for xx in range(x - 5, x + 6):
                 for zz in range(z - 5, z + 6):
                     d = math.hypot(xx - x, zz - z)
@@ -776,6 +851,14 @@ def centrepiece(w, site):
             for z in range(CZ - 16, CZ + 17):
                 if 14.4 < math.hypot(x - CX, z - CZ) <= 15.5:
                     w.set(x, y, z, BAND)
+    for yb in (P + 17, P + 31, P + 45, P + 55):                        # tile friezes round the drum
+        tile_band(w, CX, CZ, 15, yb, 3)
+    for k in range(16):                                               # projecting ribs up the drum
+        a = 2 * math.pi * (k + 0.5) / 16
+        x, z = CX + int(round(16 * math.cos(a))), CZ + int(round(16 * math.sin(a)))
+        for y in range(P + 16, P + 58):
+            w.set(x, y, z, TRIM2 if (y - P) % 7 else GOLD)
+        pinnacle(w, x, P + 61, z, 3)
     for (dx, dz) in ((0, -1), (0, 1), (-1, 0), (1, 0)):                 # doors
         ax, az = abs(dz), abs(dx)
         for u in range(-4, 5):
@@ -914,6 +997,13 @@ def house(w, x0, z0, x1, z1, lv, seed):
         for x in range(x0, x1 + 1):
             for z in (z0, z1):
                 w.set(x, top + 2, z, TRIM2 if x % 2 else AIR)
+    for (sx, sz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):  # corner finials
+        if (seed + sx + sz) % 3:
+            pinnacle(w, sx, top + 2, sz, 1 + (seed + sx) % 3)
+    if seed % 5 == 2:                                    # a chimney
+        for y in range(top + 1, top + 5):
+            w.set(x0 + 1, y, z1 - 1, 'bricks')
+        w.set(x0 + 1, top + 5, z1 - 1, 'campfire')
 
 
 def statue(w, site, bx, bz, nx, nz):
@@ -1081,6 +1171,82 @@ def centre_extras(w, site):
         w.set(x, WL + 9, z, GOLD)
         w.set(x, WL + 10, z, 'lantern')
     return {}
+
+
+def facade_detail(w, site):
+    """A builder's pass over every big flat face. Foundations and retaining walls get a blind arcade: projecting
+    cream ribs, string courses, shadowed arches with lit slit windows. Walls get pilasters, sills, lintels,
+    lit windows and projecting cornices. Faces against the mountain are left alone."""
+    H, hx0, hz0 = site.H, site.hx0, site.hz0
+    nzr, nxr = H.shape
+
+    def terrain(x, y, z):
+        i, j = z - hz0, x - hx0
+        if not (0 <= i < nzr and 0 <= j < nxr):
+            return False
+        return y <= H[i, j] and y < site.cut.get((x, z), 10 ** 6)
+
+    b = w.b
+    base_n, wall_n = 'minecraft:' + BASE, 'minecraft:' + WALL
+    edits, adds = {}, {}
+    for (x, y, z), name in b.items():
+        if name != base_n and name != wall_n:
+            continue
+        for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            o = (x + dx, y, z + dz)
+            if o in b or terrain(*o):
+                continue
+            # only faces at least 3 high and 3 wide get the treatment (ignore thin edges)
+            if not ((x, y + 1, z) in b and (x, y - 1, z) in b):
+                break
+            u = z if dx else x
+            out = (x + dx, y, z + dz)
+            if name == base_n:
+                a, v = u % 8, y % 12
+                if v == 0:
+                    edits[(x, y, z)] = BAND
+                    adds[out] = 'smooth_sandstone_slab'
+                elif a == 0:
+                    edits[(x, y, z)] = TRIM2
+                    adds[out] = TRIM2 if v != 11 else TRIM          # projecting rib
+                elif 2 <= a <= 6 and (v <= 7 or math.hypot(a - 4, v - 7) <= 2.3):
+                    if a == 4 and 3 <= v <= 5:
+                        edits[(x, y, z)] = GLASS                     # lit slit window
+                    else:
+                        edits[(x, y, z)] = 'brown_terracotta'        # the shadowed arch
+                elif 1 <= a <= 7 and v <= 10 and math.hypot(a - 4, v - 7) <= 3.4:
+                    edits[(x, y, z)] = TRIM                          # the arch's frame
+            else:
+                a, v = u % 6, y % 8
+                if v == 0:
+                    edits[(x, y, z)] = BAND
+                    if y % 16 == 0:
+                        adds[out] = 'smooth_sandstone_slab'          # projecting cornice
+                elif a == 0:
+                    edits[(x, y, z)] = TRIM2
+                elif a in (2, 3) and 3 <= v <= 5:
+                    glass = GLASS if (u // 6 + y // 8) % 5 else GLASS2
+                    back = (x - dx, y, z - dz)
+                    if b.get(back) in (base_n, wall_n) and (x - 2 * dx, y, z - 2 * dz) in b:
+                        edits[back] = glass                          # set the window one block deep
+                        edits[(x, y, z)] = None
+                    else:
+                        edits[(x, y, z)] = glass
+                elif a in (2, 3) and v == 6:
+                    edits[(x, y, z)] = ACCENT
+                elif a in (2, 3) and v == 2:
+                    edits[(x, y, z)] = TRIM
+                    adds[out] = 'smooth_sandstone_slab'              # sill
+            break
+    for k, v in edits.items():
+        if v is None:
+            b.pop(k, None)
+        else:
+            b[k] = 'minecraft:' + v
+    for k, v in adds.items():
+        if k not in b:
+            b[k] = 'minecraft:' + v
+    return len(edits), len(adds)
 
 
 def weather(w, site):
@@ -1555,6 +1721,7 @@ def compose(H, N, hx0, hz0, floor_cut=140):
     site = Site(H, hx0, hz0)
     w = World()
     tops = palace(w, site)
+    print('facade detail', facade_detail(w, site))
     weather(w, site)
     terrain = realterrain.voxels(H, N, hx0, hz0, step_floor=floor_cut)
     terrain = {k: v for k, v in terrain.items() if k[1] < site.cut.get((k[0], k[2]), 10 ** 6)}
@@ -1590,8 +1757,12 @@ if __name__ == '__main__':
            (*t['south'], 'South gate', 110, -40),
            (*t['falls'], 'Waterfalls from the tiers', 330, 260),
            (*t['lake'], 'Lake, bridges + grand stairs', -460, 200),
-           (*t['iron'], 'Iron farm', 120, 60), (*t['trade'], 'Trading hall', -200, 60),
-           (*t['crops'], 'Crop fields', 140, 80), (*t['barns'], 'Barns + paddocks', -260, 90)]
+           (*t['iron'], 'Iron farm', 120, 60)]
     b, lab = turn(close, lab)
     render(b, S + '/renders/valley_castle_close.png', 'Sunhaven: close-up', labels=lab, bg=sky, size=2600,
            subtitle='The wall climbs both mountains, with the east and west gates on the peaks; a city, farms, aqueducts and the great dome in the middle')
+    street = {k: v for k, v in allv.items() if CX - 75 <= k[0] <= CX + 75 and RZ0 - 26 <= k[2] <= CZ + 26 and k[1] >= 170}
+    lab = [(*t['north'], 'North gate', -300, 60), (*t['dome'], 'Great dome', 200, -40)]
+    b, lab = turn(street, lab)
+    render(b, S + '/renders/valley_castle_street.png', 'Sunhaven: the north quarter', labels=lab, bg=sky, size=2600,
+           subtitle='Closer in: the north gate, the city terraces with their arcaded foundations, and the lake island')
