@@ -212,20 +212,53 @@ def main(S):
             return -999
     lab_box = (LX - 12, LY, LZ - 12, LX + 12, LY + 14, LZ + 12)
     lpods = [(LX + dx, LY + 2, LZ + dz) for dx in (-3, 3) for dz in (-2, 2)]
-    tests.insert(0, {
-        'name': 'golem_lab', 'box': list(lab_box), 'lab': True,
-        'pre': ['time set 12500'],
-        'summon': [['villager', p] for p in lpods[:3]] + [['zombie', [LX, LY + 2, LZ]]],
-        'ticks': 24000, 'probe': ['villager', 'zombie', 'iron_golem'],
-        'checks': [{'what': 'golems spawn from the villager pods on a plain floor', 'count': 'iron_golem',
-                    'area': [LX - 30, LY - 40, LZ - 30, 60, 60, 60], 'min': 1}]})
+    labs = [('golem_lab', lab, lab_box, lpods[:3], [LX, LY + 2, LZ])]
+
+    # two plain pens: 3 villagers loose on a stone floor with 3 beds, roofed (so the zombie never burns), the
+    # zombie in the middle either behind glass or penned by a ring of fences (eye line passes over a fence)
+    for name, PX, cage in (('golem_pen_glass', 1600, 'glass'), ('golem_pen_fence', 1700, 'fence')):
+        pen = {}
+        for x in range(PX - 6, PX + 7):
+            for z in range(LZ - 6, LZ + 7):
+                pen[(x, LY, z)] = 'minecraft:stone'
+                pen[(x, LY + 6, z)] = 'minecraft:glowstone' if (x + z) % 3 == 0 else 'minecraft:stone'
+                if max(abs(x - PX), abs(z - LZ)) == 6:
+                    for y in range(LY + 1, LY + 6):
+                        pen[(x, y, z)] = 'minecraft:stone'
+        for k, bx in enumerate((PX - 3, PX, PX + 3)):
+            pen[(bx, LY + 1, LZ - 5)] = 'minecraft:red_bed[facing=north,part=head]'
+            pen[(bx, LY + 1, LZ - 4)] = 'minecraft:red_bed[facing=north,part=foot]'
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                if dx or dz:
+                    if cage == 'glass':
+                        pen[(PX + dx, LY + 1, LZ + dz)] = 'minecraft:glass'
+                        pen[(PX + dx, LY + 2, LZ + dz)] = 'minecraft:glass'
+                    else:
+                        pen[(PX + dx, LY + 1, LZ + dz)] = 'minecraft:oak_fence'
+        if cage == 'glass':
+            pen[(PX, LY + 3, LZ)] = 'minecraft:glass'
+        labs.append((name, pen, (PX - 6, LY, LZ - 6, PX + 6, LY + 6, LZ + 6),
+                     [(PX - 3, LY + 1, LZ + 4), (PX, LY + 1, LZ + 4), (PX + 3, LY + 1, LZ + 4)], [PX, LY + 1, LZ]))
+    _labs.clear()
+    for name, blocks, box, vil, zom in reversed(labs):
+        _labs[name] = blocks
+        tests.insert(0, {
+            'name': name, 'box': list(box), 'lab': True,
+            'pre': ['time set 12500'],
+            'summon': [['villager', p] for p in vil] + [['zombie', zom]],
+            'ticks': 24000, 'probe': ['villager', 'zombie', 'iron_golem'],
+            'diag': [f'execute as @e[type=minecraft:villager,x={box[0]},y={box[1]},z={box[2]},dx={box[3]-box[0]},'
+                     f'dy={box[4]-box[1]},dz={box[5]-box[2]}] run data get entity @s Brain.memories'],
+            'checks': [{'what': 'villagers summon an iron golem', 'count': 'iron_golem',
+                        'area': [box[0] - 20, box[1] - 20, box[2] - 20, 60, 60, 60], 'min': 1}]})
 
     os.makedirs(HERE + '/pack/data/sunhaven/structure', exist_ok=True)
     with open(HERE + '/pack/pack.mcmeta', 'w') as f:
         json.dump({'pack': {'description': 'Sunhaven in-game tests', 'pack_format': 101, 'min_format': 101, 'max_format': 101}}, f, indent=2)
     for t in tests:
         if t.get('lab'):
-            n, p = save_structure(f"{HERE}/pack/data/sunhaven/structure/{t['name']}.nbt", lab, _W, _S, _box(t['box']))
+            n, p = save_structure(f"{HERE}/pack/data/sunhaven/structure/{t['name']}.nbt", _labs[t['name']], _W, _S, _box(t['box']))
             print(t['name'], 'blocks', n, 'palette', p)
             continue
         n, p = save_structure(f"{HERE}/pack/data/sunhaven/structure/{t['name']}.nbt", allv, w, site, _box(t['box']))
@@ -236,6 +269,9 @@ def main(S):
     with open(HERE + '/all_states.json', 'w') as f:
         json.dump(states, f, indent=0)
     print('distinct block states in the whole build', len(states))
+
+
+_labs = {}
 
 
 def _box(b):
