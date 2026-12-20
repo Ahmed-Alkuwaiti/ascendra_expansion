@@ -1839,7 +1839,7 @@ def iron_farm(w, site, ix, iz):
     lv = district_base(w, site, ix, iz)
     S = 11                                                  # shell half-width
     MODS, GAP = 3, 28
-    top = lv + GAP * (MODS - 1) + 17
+    top = lv + GAP * (MODS - 1) + 20                    # 3 above the top villagers' +6 golem-spawn reach
     # the shell: thick mesa walls with cream pilasters and lit windows, a door on the south side
     for x in range(ix - S, ix + S + 1):
         for z in range(iz - S, iz + S + 1):
@@ -1954,6 +1954,7 @@ def iron_farm(w, site, ix, iz):
         # in sight of the zombie, so it panics over and over instead of only when it happens to wander forward
         for px in (ix - 4, ix - 1, ix + 3):
             w.set(px, b + 12, iz + 3, 'fletching_table')
+            w.set(px, b + 14, iz + 3, 'glass')              # no air on the table: golems can't spawn on it
 
     for k in range(MODS):
         module(lv + GAP * k, k > 0)

@@ -100,13 +100,14 @@ def main(S):
         summon += [['villager', p] for p in pods] + [['zombie', [ix, b + 12, iz + 8]]]
         barrels = [[ix + a, b + 2, iz + c] for a in range(-2, 2) for c in range(-2, 2)]
         checks.append({'what': f'module {k + 1}: iron in its barrels', 'data_blocks': barrels,
-                       'item': 'minecraft:iron_ingot', 'min': 1})
+                       'item': 'minecraft:iron_ingot', 'min': 12})
         checks.append({'what': f'module {k + 1}: zombie still in its cell', 'count': 'zombie',
                        'area': [ix - 1, b + 10, iz + 7, 2, 5, 2], 'min': 1})
         diag.append(f'data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x={ix - 1},y={b + 12},z={iz}] Brain.memories')
     checks += [
         {'what': 'water current reaches the kill hole', 'block_all': [[ix - 1, b + 7, iz - 1] for b in bases], 'id': 'minecraft:water'},
         {'what': 'all 9 villagers still alive', 'count': 'villager', 'area': [ix - 11, lv, iz - 11, 22, 70, 22], 'min': 9},
+        {'what': 'no golem stuck anywhere in the tower (one may be falling)', 'count': 'iron_golem', 'area': [ix - 14, lv - 3, iz - 14, 28, 90, 28], 'max': 1},
         {'what': 'no golems escaped any platform', 'count': 'iron_golem', 'area': [ix - 30, lv - 3, iz - 30, 60, 9, 60], 'max': 0},
         {'what': 'villagers took the job blocks (panic all day)', 'data_get': None},
     ]
