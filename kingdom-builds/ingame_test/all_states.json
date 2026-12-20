@@ -102,6 +102,7 @@
 "minecraft:iron_chain",
 "minecraft:jungle_planks",
 "minecraft:ladder",
+"minecraft:ladder[facing=west]",
 "minecraft:lantern",
 "minecraft:lantern[hanging=false]",
 "minecraft:lantern[hanging=true]",

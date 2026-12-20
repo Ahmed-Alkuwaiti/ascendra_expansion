@@ -7,7 +7,7 @@ import numpy as np
 PASS_KEYS = ('air', 'water', 'carpet', 'sign', 'torch', 'flower', 'poppy', 'dandelion', 'cornflower', 'allium', 'daisy',
              'tulip', 'short_grass', 'tall_grass', 'fern', 'vine', 'sugar_cane', 'wheat', 'carrots', 'potatoes', 'beetroots',
              'nether_wart', 'door', 'gate', 'trapdoor', 'rail', 'button', 'pressure_plate', 'lily_pad',
-             'banner', 'sapling', 'bush', 'snow', 'cobweb', 'redstone_wire', 'lever')
+             'banner', 'sapling', 'bush', 'snow', 'cobweb', 'redstone_wire', 'lever', 'ladder')
 TRANS_KEYS = PASS_KEYS + ('glass', 'pane', 'leaves', 'slab', 'stairs', 'wall', 'fence', 'bars', 'chain', 'lantern', 'end_rod',
                           'bed', 'chest', 'hopper', 'lectern', 'brewing_stand', 'cauldron', 'enchanting_table', 'anvil',
                           'campfire', 'grindstone', 'stonecutter', 'bell', 'beehive', 'spawner', 'farmland', 'composter',
@@ -56,6 +56,7 @@ class Grid:
         self.passable = t[:, 0].astype(bool)[ids]
         self.transparent = t[:, 1].astype(bool)[ids]
         self.emit = t[:, 2].astype(np.int8)[ids]
+        self.ladder = np.isin(ids, [i for i, n in enumerate(self.names) if n and 'ladder' in n])
 
     def block_light(self):
         L = self.emit.astype(np.int8)
@@ -83,7 +84,7 @@ class Grid:
     def standable(self):
         p = self.passable
         s = np.zeros_like(p)
-        s[:, 1:-1, :] = p[:, 1:-1, :] & p[:, 2:, :] & ~p[:, :-2, :]
+        s[:, 1:-1, :] = p[:, 1:-1, :] & p[:, 2:, :] & (~p[:, :-2, :] | self.ladder[:, 1:-1, :])
         return s
 
     def dark_spawn_spots(self, exclude=lambda x, y, z: False):
@@ -100,7 +101,7 @@ class Grid:
         bad |= {i for i, n in enumerate(self.names) if n and n.split('[')[0].endswith('_slab') and 'type=top' not in n and 'type=double' not in n}
         if bad:
             floor_ok = ~np.isin(below, list(bad))
-        here_ok = ~np.isin(self.ids, [i for i, n in enumerate(self.names) if n and 'carpet' in n])
+        here_ok = ~np.isin(self.ids, [i for i, n in enumerate(self.names) if n and ('carpet' in n or 'ladder' in n)])
         spots = np.argwhere(st & roof & (L == 0) & floor_ok & here_ok)
         out = []
         for i, j, k in spots:
@@ -132,6 +133,10 @@ class Grid:
         while q:
             c = q.popleft()
             x, y, z = c
+            for py in (y - 1, y + 1):                       # climbing a ladder
+                if 1 <= py < Y - 2 and st[x, py, z] and not seen[x, py, z] and (self.ladder[x, y, z] or self.ladder[x, py, z]):
+                    seen[x, py, z] = True
+                    q.append((x, py, z))
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 px, pz = x + dx, z + dz
                 if not (0 <= px < X and 0 <= pz < Z):
@@ -154,6 +159,10 @@ class Grid:
         while q:
             c = q.popleft()
             x, y, z = c
+            for ny in (y - 1, y + 1):                       # climbing a ladder
+                if 1 <= ny < Y - 2 and st[x, ny, z] and not seen[x, ny, z] and (self.ladder[x, y, z] or self.ladder[x, ny, z]):
+                    seen[x, ny, z] = True
+                    q.append((x, ny, z))
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 nx, nz = x + dx, z + dz
                 if not (0 <= nx < X and 0 <= nz < Z):

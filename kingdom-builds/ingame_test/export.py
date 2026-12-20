@@ -89,32 +89,35 @@ def main(S):
     P, T2 = WL + 27, WL + 18
     tests = []
 
-    # --- iron farm
+    # --- iron farm: three stacked modules, 28 blocks apart
     ix, iz = next((dx, dz) for (dx, dz, k) in vc.DISTRICTS if k == 'iron')
     h = vc.DISTRICT_HALF
     lv = site.median(ix - h, iz - h, ix + h, iz + h)
-    pods = [(px, lv + 12, iz) for px in (ix - 4, ix - 1, ix + 3)]
-    vsel = f'@e[type=minecraft:villager,x={ix - 11},y={lv + 10},z={iz - 11},dx=22,dy=6,dz=22]'
+    bases = [lv + 28 * k for k in range(3)]
+    summon, checks, diag = [], [], ['time query gametime']
+    for k, b in enumerate(bases):
+        pods = [(px, b + 12, iz) for px in (ix - 4, ix - 1, ix + 3)]
+        summon += [['villager', p] for p in pods] + [['zombie', [ix, b + 12, iz + 8]]]
+        barrels = [[ix + a, b + 2, iz + c] for a in range(-2, 2) for c in range(-2, 2)]
+        checks.append({'what': f'module {k + 1}: iron in its barrels', 'data_blocks': barrels,
+                       'item': 'minecraft:iron_ingot', 'min': 1})
+        checks.append({'what': f'module {k + 1}: zombie still in its cell', 'count': 'zombie',
+                       'area': [ix - 1, b + 10, iz + 7, 2, 5, 2], 'min': 1})
+        diag.append(f'data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x={ix - 1},y={b + 12},z={iz}] Brain.memories')
+    checks += [
+        {'what': 'water current reaches the kill hole', 'block_all': [[ix - 1, b + 7, iz - 1] for b in bases], 'id': 'minecraft:water'},
+        {'what': 'all 9 villagers still alive', 'count': 'villager', 'area': [ix - 11, lv, iz - 11, 22, 70, 22], 'min': 9},
+        {'what': 'no golems escaped any platform', 'count': 'iron_golem', 'area': [ix - 30, lv - 3, iz - 30, 60, 9, 60], 'max': 0},
+        {'what': 'villagers took the job blocks (panic all day)', 'data_get': None},
+    ]
+    checks = [c for c in checks if 'data_get' not in c]
     tests.append({
-        'name': 'iron_farm', 'box': [ix - 14, lv - 3, iz - 14, ix + 14, lv + 30, iz + 14],
+        'name': 'iron_farm', 'box': [ix - 14, lv - 3, iz - 14, ix + 14, lv + 28 * 2 + 30, iz + 14],
         'pre': ['time set 12500'],                       # dusk: the villagers go to bed first, then wake up and panic
-        'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz + 8]]],
-        'ticks': 48000, 'probe': ['villager', 'zombie', 'iron_golem'],
-        'step': 3000,
-        'diag': ['time query gametime',
-                 f'execute as {vsel} run data get entity @s Brain.memories."minecraft:golem_detected_recently"'] +
-                [f'data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x={x},y={y},z={z}] {k}'
-                 for (x, y, z) in pods[:3] for k in ('Pos', 'Brain.memories')] +
-                [f'data get block {ix + a} {lv + 2} {iz + b} Items' for a in (-2, 1) for b in (-2, 1)],
-        'checks': [
-            {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 2, iz + b] for a in range(-2, 2) for b in range(-2, 2)],
-             'item': 'minecraft:iron_ingot', 'min': 1},
-            {'what': 'water current reaches the kill hole', 'block_all': [[ix - 1, lv + 7, iz - 1], [ix, lv + 7, iz], [ix + 3, lv + 7, iz]],
-             'id': 'minecraft:water'},
-            {'what': 'villagers still alive', 'count': 'villager', 'area': [ix - 11, lv + 10, iz - 11, 22, 6, 22], 'min': 3},
-            {'what': 'zombie still in its cell', 'count': 'zombie', 'area': [ix - 1, lv + 10, iz + 7, 2, 5, 2], 'min': 1},
-            {'what': 'no golems escaped the platform', 'count': 'iron_golem', 'area': [ix - 30, lv - 3, iz - 30, 60, 3 + 6, 60], 'max': 0},
-        ]})
+        'summon': summon, 'ticks': 48000, 'step': 6000, 'probe': ['villager', 'zombie', 'iron_golem'],
+        'diag': diag + [f'execute as @e[type=minecraft:villager,x={ix - 11},y={lv},z={iz - 11},dx=22,dy=70,dz=22] '
+                        f'run data get entity @s VillagerData.profession'],
+        'checks': checks})
 
     # --- XP farm chapel (45 degrees)
     cx = CX + int(round(43 * math.cos(math.radians(45))))

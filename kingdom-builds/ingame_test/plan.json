@@ -6,7 +6,7 @@
    204,
    -278,
    1145,
-   237,
+   293,
    -250
   ],
   "pre": [
@@ -44,32 +44,89 @@
      219,
      -256
     ]
+   ],
+   [
+    "villager",
+    [
+     1127,
+     247,
+     -264
+    ]
+   ],
+   [
+    "villager",
+    [
+     1130,
+     247,
+     -264
+    ]
+   ],
+   [
+    "villager",
+    [
+     1134,
+     247,
+     -264
+    ]
+   ],
+   [
+    "zombie",
+    [
+     1131,
+     247,
+     -256
+    ]
+   ],
+   [
+    "villager",
+    [
+     1127,
+     275,
+     -264
+    ]
+   ],
+   [
+    "villager",
+    [
+     1130,
+     275,
+     -264
+    ]
+   ],
+   [
+    "villager",
+    [
+     1134,
+     275,
+     -264
+    ]
+   ],
+   [
+    "zombie",
+    [
+     1131,
+     275,
+     -256
+    ]
    ]
   ],
   "ticks": 48000,
+  "step": 6000,
   "probe": [
    "villager",
    "zombie",
    "iron_golem"
   ],
-  "step": 3000,
   "diag": [
    "time query gametime",
-   "execute as @e[type=minecraft:villager,x=1120,y=217,z=-275,dx=22,dy=6,dz=22] run data get entity @s Brain.memories.\"minecraft:golem_detected_recently\"",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1127,y=219,z=-264] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1127,y=219,z=-264] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=219,z=-264] Pos",
    "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=219,z=-264] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-264] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-264] Brain.memories",
-   "data get block 1129 209 -266 Items",
-   "data get block 1129 209 -263 Items",
-   "data get block 1132 209 -266 Items",
-   "data get block 1132 209 -263 Items"
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=247,z=-264] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1130,y=275,z=-264] Brain.memories",
+   "execute as @e[type=minecraft:villager,x=1120,y=207,z=-275,dx=22,dy=70,dz=22] run data get entity @s VillagerData.profession"
   ],
   "checks": [
    {
-    "what": "iron in the collection barrels",
+    "what": "module 1: iron in its barrels",
     "data_blocks": [
      [
       1129,
@@ -156,41 +213,7 @@
     "min": 1
    },
    {
-    "what": "water current reaches the kill hole",
-    "block_all": [
-     [
-      1130,
-      214,
-      -265
-     ],
-     [
-      1131,
-      214,
-      -264
-     ],
-     [
-      1134,
-      214,
-      -264
-     ]
-    ],
-    "id": "minecraft:water"
-   },
-   {
-    "what": "villagers still alive",
-    "count": "villager",
-    "area": [
-     1120,
-     217,
-     -275,
-     22,
-     6,
-     22
-    ],
-    "min": 3
-   },
-   {
-    "what": "zombie still in its cell",
+    "what": "module 1: zombie still in its cell",
     "count": "zombie",
     "area": [
      1130,
@@ -203,7 +226,241 @@
     "min": 1
    },
    {
-    "what": "no golems escaped the platform",
+    "what": "module 2: iron in its barrels",
+    "data_blocks": [
+     [
+      1129,
+      237,
+      -266
+     ],
+     [
+      1129,
+      237,
+      -265
+     ],
+     [
+      1129,
+      237,
+      -264
+     ],
+     [
+      1129,
+      237,
+      -263
+     ],
+     [
+      1130,
+      237,
+      -266
+     ],
+     [
+      1130,
+      237,
+      -265
+     ],
+     [
+      1130,
+      237,
+      -264
+     ],
+     [
+      1130,
+      237,
+      -263
+     ],
+     [
+      1131,
+      237,
+      -266
+     ],
+     [
+      1131,
+      237,
+      -265
+     ],
+     [
+      1131,
+      237,
+      -264
+     ],
+     [
+      1131,
+      237,
+      -263
+     ],
+     [
+      1132,
+      237,
+      -266
+     ],
+     [
+      1132,
+      237,
+      -265
+     ],
+     [
+      1132,
+      237,
+      -264
+     ],
+     [
+      1132,
+      237,
+      -263
+     ]
+    ],
+    "item": "minecraft:iron_ingot",
+    "min": 1
+   },
+   {
+    "what": "module 2: zombie still in its cell",
+    "count": "zombie",
+    "area": [
+     1130,
+     245,
+     -257,
+     2,
+     5,
+     2
+    ],
+    "min": 1
+   },
+   {
+    "what": "module 3: iron in its barrels",
+    "data_blocks": [
+     [
+      1129,
+      265,
+      -266
+     ],
+     [
+      1129,
+      265,
+      -265
+     ],
+     [
+      1129,
+      265,
+      -264
+     ],
+     [
+      1129,
+      265,
+      -263
+     ],
+     [
+      1130,
+      265,
+      -266
+     ],
+     [
+      1130,
+      265,
+      -265
+     ],
+     [
+      1130,
+      265,
+      -264
+     ],
+     [
+      1130,
+      265,
+      -263
+     ],
+     [
+      1131,
+      265,
+      -266
+     ],
+     [
+      1131,
+      265,
+      -265
+     ],
+     [
+      1131,
+      265,
+      -264
+     ],
+     [
+      1131,
+      265,
+      -263
+     ],
+     [
+      1132,
+      265,
+      -266
+     ],
+     [
+      1132,
+      265,
+      -265
+     ],
+     [
+      1132,
+      265,
+      -264
+     ],
+     [
+      1132,
+      265,
+      -263
+     ]
+    ],
+    "item": "minecraft:iron_ingot",
+    "min": 1
+   },
+   {
+    "what": "module 3: zombie still in its cell",
+    "count": "zombie",
+    "area": [
+     1130,
+     273,
+     -257,
+     2,
+     5,
+     2
+    ],
+    "min": 1
+   },
+   {
+    "what": "water current reaches the kill hole",
+    "block_all": [
+     [
+      1130,
+      214,
+      -265
+     ],
+     [
+      1130,
+      242,
+      -265
+     ],
+     [
+      1130,
+      270,
+      -265
+     ]
+    ],
+    "id": "minecraft:water"
+   },
+   {
+    "what": "all 9 villagers still alive",
+    "count": "villager",
+    "area": [
+     1120,
+     207,
+     -275,
+     22,
+     70,
+     22
+    ],
+    "min": 9
+   },
+   {
+    "what": "no golems escaped any platform",
     "count": "iron_golem",
     "area": [
      1101,

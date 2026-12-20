@@ -1829,14 +1829,17 @@ def district_base(w, site, cx, cz):
 
 
 def iron_farm(w, site, ix, iz):
-    """A working iron farm in a mesa tower (classic villager-pod + lava-blade layout).
+    """A working iron farm: a mesa tower holding three stacked farm modules (classic villager-pod + lava layout).
 
-    Bring 3 villagers (one per pod, on top) and 1 zombie (name-tag it) into the cage. Golems spawn on the platform
-    (lv+7), the water washes them into the 2x2 hole in the middle, they die in the lava held up by signs, and their
-    iron falls into 4 hoppers that empty into 4 barrels in the collection room."""
+    Each module needs 3 villagers (one per pod) and 1 zombie (name-tag it) in its cage. Golems spawn on the
+    module's platform, the water washes them into the 4x4 hole in the middle, they die in the lava held up by signs,
+    and their iron falls through hoppers into barrels in that module's collection room. A ladder in the north-east
+    corner climbs through all three. Modules are 28 blocks apart: villagers that sense any golem within 16 blocks
+    stop calling for one for 30 seconds, so modules closer together would only slow each other down."""
     lv = district_base(w, site, ix, iz)
     S = 11                                                  # shell half-width
-    top = lv + 17
+    MODS, GAP = 3, 28
+    top = lv + GAP * (MODS - 1) + 17
     # the shell: thick mesa walls with cream pilasters and lit windows, a door on the south side
     for x in range(ix - S, ix + S + 1):
         for z in range(iz - S, iz + S + 1):
@@ -1853,93 +1856,111 @@ def iron_farm(w, site, ix, iz):
         w.keep_open(ix, y, iz + S + 1)
         w.keep_open(ix, y, iz + S - 1)
     w.set(ix, lv + 4, iz + S + 1, 'lantern')
-    # the kill pit: a 4x4 hole in the middle of the platform (lv+6) under the water. Its cells hold invisible light
-    # blocks, which water can't flow into but which have no hitbox, so a golem (and its iron) drops straight
-    # through; lava at lv+5 held up by signs at lv+4 standing on hoppers (lv+3) that pour into barrels (lv+2) in
-    # the collection room below. The golem lands on the hoppers with its body in the lava; its iron drops at its
-    # feet, under the lava, into the hoppers. 4x4 because a golem is 1.4 wide and only falls once all of it is
-    # over the hole: a 2x2 hole needs it within 0.3 of dead centre, which the water alone never manages.
-    pit = [(x, z) for x in range(ix - 2, ix + 2) for z in range(iz - 2, iz + 2)]
-    for x in range(ix - S + 1, ix + S):                     # the platform, solid from lv+3 to lv+6
-        for z in range(iz - S + 1, iz + S):
-            if (x, z) in pit:
-                continue
-            for y in (lv + 3, lv + 4, lv + 5, lv + 6):
-                w.set(x, y, z, 'smooth_stone' if y == lv + 6 else WALL)
-    for (x, z) in pit:
-        w.set(x, lv + 2, z, 'barrel')
-        w.set(x, lv + 3, z, 'hopper[facing=down]')
-        w.set(x, lv + 4, z, 'oak_sign[rotation=0]')
-        w.set(x, lv + 5, z, 'lava')
-        w.set(x, lv + 6, z, 'light[level=15]')
-    # The golem room is an even 10x10 (x and z from -5 to +4) so that it is centred on the corner the four pit
-    # cells share, not on a block: the water then meets exactly over the middle of the 2x2 hole, which is the only
-    # place a 1.4-wide golem fits through. (Centred on a block, the water parks golems half a block off the hole.)
-    # 10 wide, not more: the game weakens water's push when it is under 0.4 deep, and water four steps from its
-    # source is still 0.44 deep, so the current stays strong all the way to the hole.
-    def inside(x, z):
-        return ix - 5 <= x <= ix + 4 and iz - 5 <= z <= iz + 4
-    # water along the room's edge washes every golem to the middle, over the pit
-    for x in range(ix - 5, ix + 5):
-        for z in range(iz - 5, iz + 5):
-            if x in (ix - 5, ix + 4) or z in (iz - 5, iz + 4):
-                w.set(x, lv + 7, z, 'water')
-                w.flow_ok.add((x, lv + 7, z))
-                # glass under the sources: golems can't spawn on glass, so none appears standing in still source
-                # water (which doesn't push) where it would wait forever
-                w.set(x, lv + 6, z, 'glass')
-                # and a glass roof one block over them: a golem (2.7 tall) can't step in, so it always stands in
-                # moving water instead of parking in the still sources nearest the villagers' beds
-                w.set(x, lv + 8, z, 'glass')
-            else:
-                # the water already spread: a block written into a world never gets its first flow update, so the
-                # sources would sit still and push nothing. Level = steps from the nearest edge (4 at the middle).
-                d = min(x - (ix - 5), (ix + 4) - x, z - (iz - 5), (iz + 4) - z)
-                w.set(x, lv + 7, z, f'water[level={d}]')
-                w.flow_ok.add((x, lv + 7, z))
-    # containment: glass from the platform up to the pod floor all round the room (nothing left a golem could
-    # spawn in); glass ceiling = the pod floor (golems need 3 blocks)
-    for x in range(ix - S + 1, ix + S):
-        for z in range(iz - S + 1, iz + S):
-            if not inside(x, z):
-                for y in range(lv + 7, lv + 10):
-                    w.set(x, y, z, 'glass')
-            w.set(x, lv + 10, z, 'glass')
-    # The villagers and the zombie, on the room's glass ceiling. Minecraft 26.1 rules (read from the game code): a
-    # villager panics while it sees a zombie within 8 blocks, and only a panicking villager calls for a golem (with
-    # 3 villagers that slept in the last day). A panicking villager does not go back to its schedule, so does not
-    # sleep, until it calms down, which needs the zombie out of reach. So each villager gets a 3-long pod running
-    # straight away from the zombie: the front cell is 7 blocks from it (panic), the bed at the back is 9 away
-    # (calm, and asleep at night). A villager that wanders to the front panics, flees to its bed, calms down; over
-    # and over all day. Three pods side by side keep all three villagers within 10 blocks of each other. The beds
-    # beds sit right over the kill hole: golems stroll towards villagers, so that pull leads them into the hole along
-    # with the water. Pod cells: front at +2 (6-7.2 blocks from the zombie at +8), bed at 0/-1 (9-9.9 away).
-    zx, zz = ix, iz + 8                                     # the zombie's cell
-    for px in (ix - 4, ix - 1, ix + 3):
-        for y in range(lv + 11, lv + 15):
-            for x in range(px - 1, px + 2):
-                for z in range(iz - 2, iz + 4):
-                    edge = x != px or z in (iz - 2, iz + 3)
-                    if y == lv + 11:
-                        b = WALL
-                    elif y == lv + 12:
-                        b = 'glowstone' if edge else AIR
-                    elif y == lv + 13:
-                        b = AIR
-                    else:
-                        b = AIR if edge else 'glass'       # lid: stops golems spawning in the pod
-                    w.set(x, y, z, b)
-        w.set(px, lv + 11, iz, 'red_bed[facing=north,part=foot]')
-        w.set(px, lv + 11, iz - 1, 'red_bed[facing=north,part=head]')
-    # the zombie: a 1x1 pit rimmed and roofed with glowstone; the open gap between rim and roof is its eye level, so
-    # villagers at the front of their pods see it through air
-    for x in range(zx - 1, zx + 2):
-        for z in range(zz - 1, zz + 2):
-            mid = x == zx and z == zz
-            w.set(x, lv + 11, z, WALL)
-            w.set(x, lv + 12, z, AIR if mid else 'glowstone')
-            w.set(x, lv + 13, z, AIR)
-            w.set(x, lv + 14, z, 'glowstone' if mid else AIR)
+    def module(b, floor):
+        """One farm module standing on level b (b+1..b+2 collection room, b+3..b+6 platform, b+7..b+9 golem room,
+        b+10 glass ceiling, b+11..b+14 villagers and zombie)."""
+        if floor:
+            for x in range(ix - S + 1, ix + S):
+                for z in range(iz - S + 1, iz + S):
+                    w.set(x, b, z, WALL)
+        # the kill pit: a 4x4 hole in the middle of the platform (lv+6) under the water. Its cells hold invisible light
+        # blocks, which water can't flow into but which have no hitbox, so a golem (and its iron) drops straight
+        # through; lava at lv+5 held up by signs at lv+4 standing on hoppers (lv+3) that pour into barrels (lv+2) in
+        # the collection room below. The golem lands on the hoppers with its body in the lava; its iron drops at its
+        # feet, under the lava, into the hoppers. 4x4 because a golem is 1.4 wide and only falls once all of it is
+        # over the hole: a 2x2 hole needs it within 0.3 of dead centre, which the water alone never manages.
+        pit = [(x, z) for x in range(ix - 2, ix + 2) for z in range(iz - 2, iz + 2)]
+        for x in range(ix - S + 1, ix + S):                     # the platform, solid from lv+3 to lv+6
+            for z in range(iz - S + 1, iz + S):
+                if (x, z) in pit:
+                    continue
+                for y in (b + 3, b + 4, b + 5, b + 6):
+                    w.set(x, y, z, 'smooth_stone' if y == b + 6 else WALL)
+        for (x, z) in pit:
+            w.set(x, b + 2, z, 'barrel')
+            w.set(x, b + 3, z, 'hopper[facing=down]')
+            w.set(x, b + 4, z, 'oak_sign[rotation=0]')
+            w.set(x, b + 5, z, 'lava')
+            w.set(x, b + 6, z, 'light[level=15]')
+        # The golem room is an even 10x10 (x and z from -5 to +4) so that it is centred on the corner the four pit
+        # cells share, not on a block: the water then meets exactly over the middle of the 2x2 hole, which is the only
+        # place a 1.4-wide golem fits through. (Centred on a block, the water parks golems half a block off the hole.)
+        # 10 wide, not more: the game weakens water's push when it is under 0.4 deep, and water four steps from its
+        # source is still 0.44 deep, so the current stays strong all the way to the hole.
+        def inside(x, z):
+            return ix - 5 <= x <= ix + 4 and iz - 5 <= z <= iz + 4
+        # water along the room's edge washes every golem to the middle, over the pit
+        for x in range(ix - 5, ix + 5):
+            for z in range(iz - 5, iz + 5):
+                if x in (ix - 5, ix + 4) or z in (iz - 5, iz + 4):
+                    w.set(x, b + 7, z, 'water')
+                    w.flow_ok.add((x, b + 7, z))
+                    # glass under the sources: golems can't spawn on glass, so none appears standing in still source
+                    # water (which doesn't push) where it would wait forever
+                    w.set(x, b + 6, z, 'glass')
+                    # and a glass roof one block over them: a golem (2.7 tall) can't step in, so it always stands in
+                    # moving water instead of parking in the still sources nearest the villagers' beds
+                    w.set(x, b + 8, z, 'glass')
+                else:
+                    # the water already spread: a block written into a world never gets its first flow update, so the
+                    # sources would sit still and push nothing. Level = steps from the nearest edge (4 at the middle).
+                    d = min(x - (ix - 5), (ix + 4) - x, z - (iz - 5), (iz + 4) - z)
+                    w.set(x, b + 7, z, f'water[level={d}]')
+                    w.flow_ok.add((x, b + 7, z))
+        # containment: glass from the platform up to the pod floor all round the room (nothing left a golem could
+        # spawn in); glass ceiling = the pod floor (golems need 3 blocks)
+        for x in range(ix - S + 1, ix + S):
+            for z in range(iz - S + 1, iz + S):
+                if not inside(x, z):
+                    for y in range(b + 7, b + 10):
+                        w.set(x, y, z, 'glass')
+                w.set(x, b + 10, z, 'glass')
+        # The villagers and the zombie, on the room's glass ceiling. Minecraft 26.1 rules (read from the game code): a
+        # villager panics while it sees a zombie within 8 blocks, and only a panicking villager calls for a golem (with
+        # 3 villagers that slept in the last day). A panicking villager does not go back to its schedule, so does not
+        # sleep, until it calms down, which needs the zombie out of reach. So each villager gets a 3-long pod running
+        # straight away from the zombie: the front cell is 7 blocks from it (panic), the bed at the back is 9 away
+        # (calm, and asleep at night). A villager that wanders to the front panics, flees to its bed, calms down; over
+        # and over all day. Three pods side by side keep all three villagers within 10 blocks of each other. The beds
+        # beds sit right over the kill hole: golems stroll towards villagers, so that pull leads them into the hole along
+        # with the water. Pod cells: front at +2 (6-7.2 blocks from the zombie at +8), bed at 0/-1 (9-9.9 away).
+        zx, zz = ix, iz + 8                                     # the zombie's cell
+        for px in (ix - 4, ix - 1, ix + 3):
+            for y in range(b + 11, b + 15):
+                for x in range(px - 1, px + 2):
+                    for z in range(iz - 2, iz + 4):
+                        edge = x != px or z in (iz - 2, iz + 3)
+                        if y == b + 11:
+                            blk = WALL
+                        elif y == b + 12:
+                            blk = 'glowstone' if edge else AIR
+                        elif y == b + 13:
+                            blk = AIR
+                        else:
+                            blk = AIR if edge else 'glass'       # lid: stops golems spawning in the pod
+                        w.set(x, y, z, blk)
+            w.set(px, b + 11, iz, 'red_bed[facing=north,part=foot]')
+            w.set(px, b + 11, iz - 1, 'red_bed[facing=north,part=head]')
+        # the zombie: a 1x1 pit rimmed and roofed with glowstone; the open gap between rim and roof is its eye level, so
+        # villagers at the front of their pods see it through air
+        for x in range(zx - 1, zx + 2):
+            for z in range(zz - 1, zz + 2):
+                mid = x == zx and z == zz
+                w.set(x, b + 11, z, WALL)
+                w.set(x, b + 12, z, AIR if mid else 'glowstone')
+                w.set(x, b + 13, z, AIR)
+                w.set(x, b + 14, z, 'glowstone' if mid else AIR)
+        # a job block at the front of each pod: a villager with a job spends the working day standing next to it,
+        # in sight of the zombie, so it panics over and over instead of only when it happens to wander forward
+        for px in (ix - 4, ix - 1, ix + 3):
+            w.set(px, b + 12, iz + 3, 'fletching_table')
+
+    for k in range(MODS):
+        module(lv + GAP * k, k > 0)
+    # the ladder up through every module, in the north-east corner on the tower wall; it opens into each collection
+    # room. (Golems can't spawn in a ladder shaft: nothing in it has air above a solid block.)
+    for y in range(lv + 1, lv + GAP * (MODS - 1) + 3):
+        w.set(ix + S - 1, y, iz - S + 1, 'ladder[facing=west]')
     for x in range(ix - S + 1, ix + S):                     # roof: slabs (golems can't spawn on them) and a parapet
         for z in range(iz - S + 1, iz + S):
             w.set(x, top, z, 'smooth_sandstone_slab')

@@ -65,7 +65,8 @@ for (dx, dz, k) in vc.DISTRICTS:
     reach(f'district: {k}', [(dx + a, lv + 1, dz + b) for a in range(-12, 13) for b in range(-12, 13)])
 ix, iz = next((a, b) for (a, b, k) in vc.DISTRICTS if k == 'iron')
 lv = site.median(ix - 14, iz - 14, ix + 14, iz + 14)
-reach('iron farm collection room', [(ix + a, lv + 1, iz + b) for a in range(-3, 4) for b in range(-3, 4)])
+for _k in range(3):
+    reach(f'iron farm module {_k + 1} collection room', [(ix + a, lv + 1 + 28 * _k, iz + b) for a in range(-3, 4) for b in range(-3, 4)])
 tx, tz = next((a, b) for (a, b, k) in vc.DISTRICTS if k == 'trade')
 lv = site.median(tx - 14, tz - 14, tx + 14, tz + 14)
 reach('trading hall interior', [(tx + a, lv + 1, tz + b) for a in range(-10, 11) for b in range(-5, 6)])
