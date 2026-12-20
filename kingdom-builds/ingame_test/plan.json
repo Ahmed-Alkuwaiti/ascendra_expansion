@@ -96,6 +96,27 @@
     "min": 1
    },
    {
+    "what": "water current reaches the kill hole",
+    "block_all": [
+     [
+      1130,
+      214,
+      -265
+     ],
+     [
+      1131,
+      214,
+      -264
+     ],
+     [
+      1134,
+      214,
+      -264
+     ]
+    ],
+    "id": "minecraft:water"
+   },
+   {
     "what": "villagers still alive",
     "count": "villager",
     "area": [

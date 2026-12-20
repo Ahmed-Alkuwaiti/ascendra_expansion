@@ -109,6 +109,8 @@ def main(S):
         'checks': [
             {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 2, iz + b] for a in (-1, 0) for b in (-1, 0)],
              'item': 'minecraft:iron_ingot', 'min': 1},
+            {'what': 'water current reaches the kill hole', 'block_all': [[ix - 1, lv + 7, iz - 1], [ix, lv + 7, iz], [ix + 3, lv + 7, iz]],
+             'id': 'minecraft:water'},
             {'what': 'villagers still alive', 'count': 'villager', 'area': [ix - 9, lv + 10, iz - 9, 18, 6, 18], 'min': 3},
             {'what': 'zombie still in its cell', 'count': 'zombie', 'area': [ix - 1, lv + 10, iz - 8, 2, 5, 2], 'min': 1},
             {'what': 'no golems escaped the platform', 'count': 'iron_golem', 'area': [ix - 30, lv - 3, iz - 30, 60, 3 + 6, 60], 'max': 0},

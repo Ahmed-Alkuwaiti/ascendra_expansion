@@ -1885,6 +1885,12 @@ def iron_farm(w, site, ix, iz):
                 # glass under the sources: golems can't spawn on glass, so none appears standing in still source
                 # water (which doesn't push) where it would wait forever
                 w.set(x, lv + 6, z, 'glass')
+            else:
+                # the water already spread: a block written into a world never gets its first flow update, so the
+                # sources would sit still and push nothing. Level = steps from the nearest edge (6 at the middle).
+                d = min(x - (ix - 7), (ix + 6) - x, z - (iz - 7), (iz + 6) - z)
+                w.set(x, lv + 7, z, f'water[level={d}]')
+                w.flow_ok.add((x, lv + 7, z))
     # containment: glass from the platform up to the pod floor all round the room (nothing left a golem could
     # spawn in); glass ceiling = the pod floor (golems need 3 blocks)
     for x in range(ix - 8, ix + 9):
