@@ -52,13 +52,16 @@
    "zombie",
    "iron_golem"
   ],
+  "step": 1000,
   "diag": [
-   "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s Brain.memories",
    "time query gametime",
-   "time query day",
+   "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s Brain.memories.\"minecraft:last_slept\".value",
+   "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s Brain.memories.\"minecraft:golem_detected_recently\"",
    "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s SleepingY",
-   "execute if block 1130 212 -265 minecraft:lava",
-   "execute if block 1131 213 -264 minecraft:oak_wall_sign"
+   "data get block 1130 209 -265 Items",
+   "data get block 1130 209 -264 Items",
+   "data get block 1131 209 -265 Items",
+   "data get block 1131 209 -264 Items"
   ],
   "checks": [
    {
