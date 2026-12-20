@@ -100,11 +100,11 @@ def main(S):
         'pre': ['time set 12500'],                       # dusk: the villagers go to bed first, then wake up and panic
         'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz]]],
         'ticks': 36000, 'probe': ['villager', 'zombie', 'iron_golem'],
-        'step': 1000,
+        'step': 2000,
         'diag': ['time query gametime',
-                 f'execute as {vsel} run data get entity @s Brain.memories."minecraft:last_slept".value',
-                 f'execute as {vsel} run data get entity @s Brain.memories."minecraft:golem_detected_recently"',
-                 f'execute as {vsel} run data get entity @s SleepingY'] +
+                 f'execute as {vsel} run data get entity @s Brain.memories."minecraft:golem_detected_recently"'] +
+                [f'data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x={x},y={y},z={z}] {k}'
+                 for (x, y, z) in pods[:3] for k in ('Pos', 'Brain.memories')] +
                 [f'data get block {ix + a} {lv + 2} {iz + b} Items' for a in (-1, 0) for b in (-1, 0)],
         'checks': [
             {'what': 'iron in the collection barrels', 'data_blocks': [[ix + a, lv + 2, iz + b] for a in (-1, 0) for b in (-1, 0)],

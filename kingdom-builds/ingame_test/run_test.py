@@ -118,7 +118,7 @@ for t in plan:
             where = [l for l in run(f'execute as {sel(kind, area)} run data get entity @s Pos') if 'entity data' in l]
             print(f'  probe {when}: {len(where)} {kind}', '; '.join(re.sub(r'.*entity data: ', '', l) for l in where[:6]))
         for cmd in t.get('diag', []):
-            print(f'  diag {when} [{cmd[:70]}]:', ' | '.join(re.sub(r'^\[[^]]*\] \[[^]]*\]: ', '', l)[-200:] for l in run(cmd)[-4:]))
+            print(f'  diag {when} [{cmd[:70]}]:', ' | '.join(re.sub(r'^\[[^]]*\] \[[^]]*\]: ', '', l)[-330:] for l in run(cmd)[-4:]))
     probe('after setup')
     left = t['ticks']
     while left > 0:
