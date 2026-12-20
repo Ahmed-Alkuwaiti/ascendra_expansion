@@ -93,12 +93,12 @@ def main(S):
     ix, iz = next((dx, dz) for (dx, dz, k) in vc.DISTRICTS if k == 'iron')
     h = vc.DISTRICT_HALF
     lv = site.median(ix - h, iz - h, ix + h, iz + h)
-    pods = [(ix + dx, lv + 12, iz + 1) for dx in (-3, 0, 3)]
+    pods = [(ix + dx, lv + 12, iz) for dx in (-3, 0, 3)]
     vsel = f'@e[type=minecraft:villager,x={ix - 9},y={lv + 10},z={iz - 9},dx=18,dy=6,dz=18]'
     tests.append({
         'name': 'iron_farm', 'box': [ix - 14, lv - 3, iz - 14, ix + 14, lv + 30, iz + 14],
         'pre': ['time set 12500'],                       # dusk: the villagers go to bed first, then wake up and panic
-        'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz - 7]]],
+        'summon': [['villager', p] for p in pods[:3]] + [['zombie', [ix, lv + 12, iz + 8]]],
         'ticks': 48000, 'probe': ['villager', 'zombie', 'iron_golem'],
         'step': 3000,
         'diag': ['time query gametime',
@@ -112,7 +112,7 @@ def main(S):
             {'what': 'water current reaches the kill hole', 'block_all': [[ix - 1, lv + 7, iz - 1], [ix, lv + 7, iz], [ix + 3, lv + 7, iz]],
              'id': 'minecraft:water'},
             {'what': 'villagers still alive', 'count': 'villager', 'area': [ix - 9, lv + 10, iz - 9, 18, 6, 18], 'min': 3},
-            {'what': 'zombie still in its cell', 'count': 'zombie', 'area': [ix - 1, lv + 10, iz - 8, 2, 5, 2], 'min': 1},
+            {'what': 'zombie still in its cell', 'count': 'zombie', 'area': [ix - 1, lv + 10, iz + 7, 2, 5, 2], 'min': 1},
             {'what': 'no golems escaped the platform', 'count': 'iron_golem', 'area': [ix - 30, lv - 3, iz - 30, 60, 3 + 6, 60], 'max': 0},
         ]})
 

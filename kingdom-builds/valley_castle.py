@@ -1910,14 +1910,15 @@ def iron_farm(w, site, ix, iz):
     # sleep, until it calms down, which needs the zombie out of reach. So each villager gets a 3-long pod running
     # straight away from the zombie: the front cell is 7 blocks from it (panic), the bed at the back is 9 away
     # (calm, and asleep at night). A villager that wanders to the front panics, flees to its bed, calms down; over
-    # and over all day. Three pods side by side keep all three villagers within 10 blocks of each other.
-    zx, zz = ix, iz - 7                                     # the zombie's cell
+    # and over all day. Three pods side by side keep all three villagers within 10 blocks of each other. The beds
+    # sit right over the kill hole: golems walk towards villagers, so that pull helps the water instead of fighting it.
+    zx, zz = ix, iz + 8                                     # the zombie's cell
     for dx in (-3, 0, 3):
         px = ix + dx
         for y in range(lv + 11, lv + 15):
             for x in range(px - 1, px + 2):
-                for z in range(iz - 1, iz + 4):
-                    edge = x != px or z in (iz - 1, iz + 3)
+                for z in range(iz - 2, iz + 3):
+                    edge = x != px or z in (iz - 2, iz + 2)
                     if y == lv + 11:
                         b = WALL
                     elif y == lv + 12:
@@ -1927,12 +1928,12 @@ def iron_farm(w, site, ix, iz):
                     else:
                         b = AIR if edge else 'glass'       # lid: stops golems spawning in the pod
                     w.set(x, y, z, b)
-        w.set(px, lv + 11, iz + 1, 'red_bed[facing=south,part=foot]')
-        w.set(px, lv + 11, iz + 2, 'red_bed[facing=south,part=head]')
+        w.set(px, lv + 11, iz, 'red_bed[facing=north,part=foot]')
+        w.set(px, lv + 11, iz - 1, 'red_bed[facing=north,part=head]')
     # the zombie: a 1x1 pit rimmed and roofed with glowstone; the open gap between rim and roof is its eye level, so
     # villagers at the front of their pods see it through air
     for x in range(zx - 1, zx + 2):
-        for z in range(zz - 1, zz + 2):
+        for z in range(zz - 1, zz + 1):                     # its back is the tower wall
             mid = x == zx and z == zz
             w.set(x, lv + 11, z, WALL)
             w.set(x, lv + 12, z, AIR if mid else 'glowstone')

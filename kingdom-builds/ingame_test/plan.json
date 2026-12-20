@@ -18,7 +18,7 @@
     [
      1128,
      219,
-     -263
+     -264
     ]
    ],
    [
@@ -26,7 +26,7 @@
     [
      1131,
      219,
-     -263
+     -264
     ]
    ],
    [
@@ -34,7 +34,7 @@
     [
      1134,
      219,
-     -263
+     -264
     ]
    ],
    [
@@ -42,7 +42,7 @@
     [
      1131,
      219,
-     -271
+     -256
     ]
    ]
   ],
@@ -56,12 +56,12 @@
   "diag": [
    "time query gametime",
    "execute as @e[type=minecraft:villager,x=1122,y=217,z=-273,dx=18,dy=6,dz=18] run data get entity @s Brain.memories.\"minecraft:golem_detected_recently\"",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-263] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-263] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1131,y=219,z=-263] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1131,y=219,z=-263] Brain.memories",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-263] Pos",
-   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-263] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-264] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1128,y=219,z=-264] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1131,y=219,z=-264] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1131,y=219,z=-264] Brain.memories",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-264] Pos",
+   "data get entity @e[type=minecraft:villager,limit=1,sort=nearest,x=1134,y=219,z=-264] Brain.memories",
    "data get block 1130 209 -265 Items",
    "data get block 1130 209 -264 Items",
    "data get block 1131 209 -265 Items",
@@ -135,7 +135,7 @@
     "area": [
      1130,
      217,
-     -272,
+     -257,
      2,
      5,
      2
