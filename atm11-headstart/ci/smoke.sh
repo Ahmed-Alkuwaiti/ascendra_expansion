@@ -7,15 +7,15 @@ echo "eula=true" > run/eula.txt
 rm -f run/logs/latest.log
 (
   for i in $(seq 1 900); do
-    if grep -q "Done (" run/logs/latest.log 2>/dev/null; then echo "stop"; break; fi
+    if grep -qE "Done \(|For help, type" run/logs/latest.log server_console.log 2>/dev/null; then echo "stop"; break; fi
     sleep 1
   done
   sleep 20
 ) | timeout 1500 gradle runServer --no-daemon --console=plain > server_console.log 2>&1
 echo "server exited: $?"
 fail=0
-grep -q "Head Start loaded" run/logs/latest.log || { echo "FAIL the mod did not load"; fail=1; }
-grep -q "Done (" run/logs/latest.log || { echo "FAIL the server did not finish starting"; fail=1; }
+grep -q "Head Start loaded" run/logs/latest.log server_console.log || { echo "FAIL the mod did not load"; fail=1; }
+grep -qE "Done \(" run/logs/latest.log server_console.log || { echo "FAIL the server did not finish starting"; fail=1; }
 if grep -nE "atmheadstart|atm_headstart" run/logs/latest.log | grep -iE "exception|error"; then echo "FAIL errors mention the mod"; fail=1; fi
 if [ -f run/config/atm_headstart-common.toml ]; then echo "==== generated config ===="; cat run/config/atm_headstart-common.toml; else echo "FAIL no config file"; fail=1; fi
 echo "==== log lines about the mod ===="

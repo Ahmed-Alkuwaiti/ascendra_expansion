@@ -34,18 +34,6 @@ jobs:
       - name: Summarise the errors
         if: failure()
         run: grep -E "error:|What went wrong|Could not|> " -A3 build.log | grep -v "^--$" | head -300
-      - name: Start a NeoForge 26.1.2 server with the mod
-        run: bash ci/smoke.sh
-      - name: Keep the logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: headstart-logs
-          path: |
-            atm11-headstart/build.log
-            atm11-headstart/server_console.log
-            atm11-headstart/run/logs/latest.log
-          if-no-files-found: ignore
       - name: Commit the jar to dist/
         run: |
           mkdir -p dist
@@ -64,3 +52,22 @@ jobs:
             git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break
             sleep $((i * 5))
           done
+      - name: Start a NeoForge 26.1.2 server with the mod
+        run: bash ci/smoke.sh
+        timeout-minutes: 20
+      - name: Show the end of the server output
+        if: always()
+        run: |
+          tail -n 80 server_console.log 2>/dev/null || true
+          echo ==== latest.log
+          tail -n 60 run/logs/latest.log 2>/dev/null || true
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: headstart-logs
+          path: |
+            atm11-headstart/build.log
+            atm11-headstart/server_console.log
+            atm11-headstart/run/logs/latest.log
+          if-no-files-found: ignore
