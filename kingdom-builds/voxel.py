@@ -24,6 +24,8 @@ EXTRA_COLORS = {
     'azalea_leaves': (90, 125, 45), 'glass': (200, 225, 235), 'dirt_path': (148, 122, 65), 'yellow_stained_glass': (229, 229, 51),
     'poppy': (200, 40, 30), 'dandelion': (240, 220, 40), 'cornflower': (70, 100, 220), 'rose_bush': (190, 40, 50),
     'quartz_slab': (236, 230, 223), 'smooth_sandstone_slab': (223, 214, 170), 'white_wool': (234, 236, 236), 'yellow_wool': (248, 197, 39),
+    'red_sandstone_wall': (176, 92, 30), 'acacia_log': (103, 96, 86), 'acacia_leaves': (96, 140, 40), 'oak_log': (109, 85, 50),
+    'stripped_acacia_log': (174, 92, 59), 'polished_granite': (154, 106, 89), 'raw_gold_block': (221, 169, 46),
 }
 rs.COLORS.update(EXTRA_COLORS)
 
