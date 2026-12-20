@@ -1871,15 +1871,17 @@ def iron_farm(w, site, ix, iz):
         w.set(x, lv + 4, z, 'oak_sign[rotation=0]')
         w.set(x, lv + 5, z, 'lava')
         w.set(x, lv + 6, z, f'oak_wall_sign[facing={face}]')
-    # The golem room is an even 14x14 (x and z from -7 to +6) so that it is centred on the corner the four pit
+    # The golem room is an even 10x10 (x and z from -5 to +4) so that it is centred on the corner the four pit
     # cells share, not on a block: the water then meets exactly over the middle of the 2x2 hole, which is the only
     # place a 1.4-wide golem fits through. (Centred on a block, the water parks golems half a block off the hole.)
+    # 10 wide, not more: the game weakens water's push when it is under 0.4 deep, and water four steps from its
+    # source is still 0.44 deep, so the current stays strong all the way to the hole.
     def inside(x, z):
-        return ix - 7 <= x <= ix + 6 and iz - 7 <= z <= iz + 6
+        return ix - 5 <= x <= ix + 4 and iz - 5 <= z <= iz + 4
     # water along the room's edge washes every golem to the middle, over the pit
-    for x in range(ix - 7, ix + 7):
-        for z in range(iz - 7, iz + 7):
-            if x in (ix - 7, ix + 6) or z in (iz - 7, iz + 6):
+    for x in range(ix - 5, ix + 5):
+        for z in range(iz - 5, iz + 5):
+            if x in (ix - 5, ix + 4) or z in (iz - 5, iz + 4):
                 w.set(x, lv + 7, z, 'water')
                 w.flow_ok.add((x, lv + 7, z))
                 # glass under the sources: golems can't spawn on glass, so none appears standing in still source
@@ -1887,8 +1889,8 @@ def iron_farm(w, site, ix, iz):
                 w.set(x, lv + 6, z, 'glass')
             else:
                 # the water already spread: a block written into a world never gets its first flow update, so the
-                # sources would sit still and push nothing. Level = steps from the nearest edge (6 at the middle).
-                d = min(x - (ix - 7), (ix + 6) - x, z - (iz - 7), (iz + 6) - z)
+                # sources would sit still and push nothing. Level = steps from the nearest edge (4 at the middle).
+                d = min(x - (ix - 5), (ix + 4) - x, z - (iz - 5), (iz + 4) - z)
                 w.set(x, lv + 7, z, f'water[level={d}]')
                 w.flow_ok.add((x, lv + 7, z))
     # containment: glass from the platform up to the pod floor all round the room (nothing left a golem could
