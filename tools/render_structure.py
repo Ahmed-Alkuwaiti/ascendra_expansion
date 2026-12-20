@@ -75,7 +75,45 @@ DYES = {'white': (233, 236, 236), 'orange': (240, 118, 19), 'magenta': (189, 68,
         'purple': (121, 42, 172), 'blue': (53, 57, 157), 'brown': (114, 71, 40), 'green': (84, 109, 27), 'red': (160, 39, 34), 'black': (20, 21, 25)}
 
 
+def _props(name):
+    if '[' not in name:
+        return {}
+    return dict(kv.split('=') for kv in name[name.index('[') + 1:-1].split(',') if '=' in kv)
+
+
+def shape(name):
+    """Sub-boxes (x0, y0, z0, x1, y1, z1) in block units for shaped blocks; None for a full cube."""
+    key = name.split('[')[0]
+    p = _props(name)
+    if key.endswith('_slab'):
+        t = p.get('type', 'bottom')
+        return None if t == 'double' else [(0, 0.5, 0, 1, 1, 1)] if t == 'top' else [(0, 0, 0, 1, 0.5, 1)]
+    if key.endswith('_stairs'):
+        f, top = p.get('facing', 'north'), p.get('half', 'bottom') == 'top'
+        half = (0, 0.5, 0, 1, 1, 1) if top else (0, 0, 0, 1, 0.5, 1)
+        y0, y1 = (0, 0.5) if top else (0.5, 1)
+        step = {'north': (0, y0, 0, 1, y1, 0.5), 'south': (0, y0, 0.5, 1, y1, 1),
+                'east': (0.5, y0, 0, 1, y1, 1), 'west': (0, y0, 0, 0.5, y1, 1)}[f]
+        return [half, step]
+    if key.endswith('_trapdoor'):
+        if p.get('open') == 'true':
+            f = p.get('facing', 'north')
+            return [{'north': (0, 0, 0.82, 1, 1, 1), 'south': (0, 0, 0, 1, 1, 0.18),
+                     'east': (0, 0, 0, 0.18, 1, 1), 'west': (0.82, 0, 0, 1, 1, 1)}[f]]
+        return [(0, 0.82, 0, 1, 1, 1)] if p.get('half') == 'top' else [(0, 0, 0, 1, 0.18, 1)]
+    if key.endswith('_wall') and 'banner' not in key and 'sign' not in key and 'torch' not in key:
+        return [(0.25, 0, 0.25, 0.75, 1, 0.75)]
+    if key.endswith('_fence') or key.endswith('_pane') or key in ('iron_bars', 'minecraft:iron_bars'):
+        return [(0.37, 0, 0.37, 0.63, 1, 0.63)]
+    if key.endswith(('end_rod', 'chain', 'pointed_dripstone', 'lightning_rod')):
+        return [(0.4, 0, 0.4, 0.6, 1, 0.6)]
+    if key.endswith('lantern') and 'sea_' not in key and 'jack' not in key:
+        return [(0.3, 0, 0.3, 0.7, 0.55, 0.7)]
+    return None
+
+
 def color(name):
+    name = name.split('[')[0]
     ns, key = name.split(':')
     if key.endswith('_banner'):
         return DYES.get(key.replace('_wall_banner', '').replace('_banner', ''), (200, 200, 200))
@@ -166,7 +204,7 @@ def draw(blocks, ents, W, H, L, out, title=None, scale=None, bg=((28, 30, 40), (
         W = max(k[0] for k in blocks) - x0 + 1; H = max(k[1] for k in blocks) - y0 + 1; L = max(k[2] for k in blocks) - z0 + 1
         blocks = {(x - x0, y - y0, z - z0): v for (x, y, z), v in blocks.items()}
         ents = [(x - x0, y - y0, z - z0, e) for (x, y, z, e) in ents]
-    opaque = {k for k, v in blocks.items() if not any(s in v for s in ('glass', 'water', 'leaves', 'bars', 'fence', 'wall', 'lantern', 'ladder')) and not any(s in v for s in THIN)}
+    opaque = {k for k, v in blocks.items() if not any(s in v for s in ('glass', 'water', 'leaves', 'bars', 'fence', 'wall', 'lantern', 'ladder', '_slab', '_stairs', '_trapdoor', 'end_rod', 'chain', 'dripstone')) and not any(s in v for s in THIN)}
     if scale is None:
         scale = size / (W + L) / 1.05
     sx, sy = scale * math.cos(math.radians(30)), scale * 0.5
@@ -186,6 +224,19 @@ def draw(blocks, ents, W, H, L, out, title=None, scale=None, bg=((28, 30, 40), (
     for (x, y, z) in order:
         name = blocks[(x, y, z)]
         c = color(name)
+        boxes = shape(name)
+        if boxes is not None:
+            for (a0, b0, c0, a1, b1, c1) in sorted(boxes, key=lambda q: q[0] + q[2] + q[1]):
+                X0, Y0, Z0, X1, Y1, Z1 = x + a0, y + b0, z + c0, x + a1, y + b1, z + c1
+                fs = [([proj(X0, Y1, Z0), proj(X1, Y1, Z0), proj(X1, Y1, Z1), proj(X0, Y1, Z1)], 1.0)]
+                if not (a1 == 1 and (x + 1, y, z) in opaque):
+                    fs.append(([proj(X1, Y0, Z0), proj(X1, Y1, Z0), proj(X1, Y1, Z1), proj(X1, Y0, Z1)], 0.78))
+                if not (c1 == 1 and (x, y, z + 1) in opaque):
+                    fs.append(([proj(X0, Y0, Z1), proj(X1, Y0, Z1), proj(X1, Y1, Z1), proj(X0, Y1, Z1)], 0.62))
+                for poly, shade in fs:
+                    col = tuple(int(v * shade) for v in c)
+                    d.polygon(poly, fill=col, outline=tuple(int(v * 0.8) for v in col) if scale > 6 else None)
+            continue
         thin = any(s in name for s in THIN)
         h = 0.15 if thin else 1.0
         faces = []

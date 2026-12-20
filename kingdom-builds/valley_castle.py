@@ -1249,6 +1249,67 @@ def facade_detail(w, site):
     return len(edits), len(adds)
 
 
+FACING = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}
+RED_FAMILY = {WALL, BASE, BAND, ACCENT, 'red_sandstone', 'terracotta', 'orange_terracotta', 'red_terracotta', 'brown_terracotta',
+              'granite', 'bricks', 'yellow_terracotta'}
+CREAM_FAMILY = {TRIM, TRIM2, 'sandstone', 'cut_sandstone', 'white_terracotta', 'smooth_sandstone'}
+
+
+def shape_pass(w, site):
+    """The second builder's pass, using shaped blocks the way the reference builds do (about 40% of their blocks
+    are stairs, slabs, walls and trapdoors). On every outdoor face: an upside-down stair cornice at the top, a
+    stepped plinth at the foot, wall-post ribs between the windows, slab string courses, and arched window heads.
+    Interiors are left alone (a cell only counts as outdoors if nothing of the build is above it)."""
+    H, hx0, hz0 = site.H, site.hx0, site.hz0
+    nzr, nxr = H.shape
+    b = w.b
+
+    def terrain(x, y, z):
+        i, j = z - hz0, x - hx0
+        if not (0 <= i < nzr and 0 <= j < nxr):
+            return False
+        return y <= H[i, j] and y < site.cut.get((x, z), 10 ** 6)
+
+    top = {}
+    for (x, y, z) in b:
+        if y > top.get((x, z), -999):
+            top[(x, z)] = y
+    red = {'minecraft:' + n for n in RED_FAMILY}
+    cream = {'minecraft:' + n for n in CREAM_FAMILY}
+    adds = {}
+    for (x, y, z), name in b.items():
+        if name not in red and name not in cream:
+            continue
+        up, dn, dn2 = (x, y + 1, z) in b, (x, y - 1, z) in b, (x, y - 2, z) in b
+        for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            o = (x + dx, y, z + dz)
+            if o in b or o in adds or terrain(*o) or y < top.get((o[0], o[2]), -999):
+                continue
+            wall_side = FACING[(-dx, -dz)]
+            u = z if dx else x
+            is_red = name in red
+            below = (o[0], y - 1, o[2])
+            if not up and dn and dn2:                                   # cornice
+                adds[o] = f'smooth_sandstone_stairs[facing={wall_side},half=top]'
+            elif dn and (below in b or terrain(*below)) and not (below in adds):
+                adds[o] = f'red_sandstone_stairs[facing={wall_side},half=bottom]'   # stepped plinth
+            elif up and dn and u % 6 == 0:
+                adds[o] = 'sandstone_wall' if is_red else 'red_sandstone_wall'      # rib
+            elif up and dn and y % 8 == 0:
+                adds[o] = 'smooth_sandstone_slab[type=top]'                          # string course
+    # arched heads over recessed windows: the empty face cell above a recessed pane gets an upside-down stair
+    for (x, y, z), name in list(b.items()):
+        if 'stained_glass' not in name or (x, y + 1, z) not in b:
+            continue
+        for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            f = (x + dx, y + 1, z + dz)
+            if f not in b and (x + dx, y + 2, z + dz) in b and (x + dx, y, z + dz) not in b:
+                adds[f] = f'smooth_sandstone_stairs[facing={FACING[(-dx, -dz)]},half=top]'
+    for k, v in adds.items():
+        b[k] = 'minecraft:' + v
+    return len(adds)
+
+
 def weather(w, site):
     """Break up every big surface the way a builder would: walls mix several red stones, darker and more weathered
     near the ground; roofs, domes, trim and paving get their own small mixes."""
@@ -1722,6 +1783,7 @@ def compose(H, N, hx0, hz0, floor_cut=140):
     w = World()
     tops = palace(w, site)
     print('facade detail', facade_detail(w, site))
+    print('shaped blocks added', shape_pass(w, site))
     weather(w, site)
     terrain = realterrain.voxels(H, N, hx0, hz0, step_floor=floor_cut)
     terrain = {k: v for k, v in terrain.items() if k[1] < site.cut.get((k[0], k[2]), 10 ** 6)}
@@ -1766,3 +1828,7 @@ if __name__ == '__main__':
     b, lab = turn(street, lab)
     render(b, S + '/renders/valley_castle_street.png', 'Sunhaven: the north quarter', labels=lab, bg=sky, size=2600,
            subtitle='Closer in: the north gate, the city terraces with their arcaded foundations, and the lake island')
+    gate_zoom = {k: v for k, v in allv.items() if CX - 45 <= k[0] <= CX + 45 and RZ0 - 26 <= k[2] <= RZ0 + 40 and k[1] >= 176}
+    b, lab = turn(gate_zoom, [])
+    render(b, S + '/renders/valley_castle_gate_zoom.png', 'Sunhaven: the north gate up close', labels=lab, bg=sky, size=2600,
+           subtitle='Stair cornices, stepped plinths, wall-post ribs, slab string courses, recessed arched windows, tiered towers')
