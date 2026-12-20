@@ -1,0 +1,12 @@
+{
+  "name": "Lonely Star",
+  "description": "You are far from your family, the stars. You have 2 fewer hearts.",
+  "type": "origins:attribute",
+  "modifier": {
+    "id": "bstar:lonely_max_health",
+    "attribute": "minecraft:max_health",
+    "operation": "add_value",
+    "amount": -4.0,
+    "value": -4.0
+  }
+}

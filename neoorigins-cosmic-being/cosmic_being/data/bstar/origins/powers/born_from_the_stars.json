@@ -1,0 +1,31 @@
+{
+  "name": "Born of the Stars",
+  "description": "Under the open night sky, or anywhere in the End, you move faster, jump higher and see in the dark.",
+  "type": "origins:multiple",
+  "speed": {
+    "type": "origins:conditioned_attribute",
+    "modifier": {
+      "id": "bstar:born_from_the_stars_speed",
+      "attribute": "minecraft:movement_speed",
+      "operation": "add_value",
+      "amount": 0.03,
+      "value": 0.03
+    },
+    "tick_rate": 20,
+    "condition": {"type": "origins:or", "conditions": [{"type": "origins:and", "conditions": [{"type": "origins:daytime", "inverted": true}, {"type": "origins:exposed_to_sky"}]}, {"type": "origins:dimension", "dimension": "minecraft:the_end"}]}
+  },
+  "jump": {
+    "type": "origins:modify_jump",
+    "modifier": {
+      "operation": "add_value",
+      "amount": 0.2,
+      "value": 0.2
+    },
+    "condition": {"type": "origins:or", "conditions": [{"type": "origins:and", "conditions": [{"type": "origins:daytime", "inverted": true}, {"type": "origins:exposed_to_sky"}]}, {"type": "origins:dimension", "dimension": "minecraft:the_end"}]}
+  },
+  "vision": {
+    "type": "origins:night_vision",
+    "strength": 0.2,
+    "condition": {"type": "origins:or", "conditions": [{"type": "origins:and", "conditions": [{"type": "origins:daytime", "inverted": true}, {"type": "origins:exposed_to_sky"}]}, {"type": "origins:dimension", "dimension": "minecraft:the_end"}]}
+  }
+}

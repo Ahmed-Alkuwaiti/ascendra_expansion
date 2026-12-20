@@ -1,0 +1,6 @@
+{
+  "name": "Cosmic Flight",
+  "description": "You can glide like an elytra without wearing one.",
+  "type": "origins:elytra_flight",
+  "render_elytra": false
+}

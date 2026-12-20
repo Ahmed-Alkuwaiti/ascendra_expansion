@@ -1,0 +1,9 @@
+{
+  "name": "Starfall",
+  "description": "You fell from the sky once. Falling can no longer hurt you.",
+  "type": "origins:invulnerability",
+  "damage_condition": {
+    "type": "origins:in_tag",
+    "tag": "minecraft:is_fall"
+  }
+}

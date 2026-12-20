@@ -1,0 +1,10 @@
+{
+  "name": "One with the Stars",
+  "description": "You can only sleep with nothing above you but the open sky.",
+  "type": "origins:prevent_sleep",
+  "message": "Something above you is blocking your view of the stars.",
+  "condition": {
+    "type": "origins:exposed_to_sky",
+    "inverted": true
+  }
+}

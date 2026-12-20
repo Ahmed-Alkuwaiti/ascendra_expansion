@@ -1,0 +1,18 @@
+{
+  "name": "Cosmic Being",
+  "description": "Born of the stars. You can fly and you never take fall damage, and the open night sky makes you faster and sharper. But you are far from your family in the sky: you have fewer hearts, and you can only sleep under the open stars.",
+  "icon": "minecraft:nether_star",
+  "impact": "high",
+  "order": 1,
+  "powers": [
+    "bstar:born_from_the_stars",
+    "bstar:falling_star",
+    "bstar:star_skip",
+    "bstar:unstable",
+    "bstar:star_particles",
+    "bstar:cosmic_flight",
+    "bstar:starfall",
+    "bstar:one_with_the_stars",
+    "bstar:lonely"
+  ]
+}
